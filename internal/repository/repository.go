@@ -1,0 +1,123 @@
+// Package repository 는 업무 로직이 데이터에 접근하는 유일한 입구이다.
+// 복원, 쓰기 직렬화, 복제의 시작과 종료를 맡는다. SQL 과 업무 규칙은 담지 않는다.
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/gtcheols/rcnd-common/logs"
+
+	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"
+	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+)
+
+// Deps 는 runner 가 고른 구현이다.
+type Deps struct {
+	OpenStore func(ctx context.Context, path string) (store.Store, error)
+	Replica   replica.Replicator
+}
+
+// Repository 는 로컬 DB 와 복제를 묶는다.
+type Repository struct {
+	dbPath string
+	rep    replica.Replicator
+
+	writeMu sync.Mutex
+	mu      sync.RWMutex // 읽기·쓰기는 공유, 닫기는 독점
+	st      store.Store  // 닫으면 nil
+}
+
+// Open 은 DB 파일이 없으면 복원하고, DB 를 연 뒤 복제를 시작한다.
+// DB 파일이 있으면 그대로 쓴다. 복원에 실패하면 빈 DB 를 만들지 않고 오류를 돌려준다.
+func Open(ctx context.Context, dbPath string, deps Deps) (*Repository, error) {
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
+		return nil, fmt.Errorf("repository: create db dir: %w", err)
+	}
+	_, err := os.Stat(dbPath)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		restored, err := deps.Replica.Restore(ctx, dbPath, time.Time{})
+		if err != nil {
+			return nil, fmt.Errorf("repository: restore: %w", err)
+		}
+		logs.InfoContext(ctx, "database file not found", "restored", restored)
+	case err != nil:
+		return nil, fmt.Errorf("repository: stat db: %w", err)
+	}
+
+	st, err := deps.OpenStore(ctx, dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("repository: open store: %w", err)
+	}
+	if err := deps.Replica.Start(ctx, dbPath); err != nil {
+		_ = st.Close()
+		return nil, fmt.Errorf("repository: start replica: %w", err)
+	}
+	return &Repository{dbPath: dbPath, rep: deps.Replica, st: st}, nil
+}
+
+var errClosed = model.NewError(model.CodeStoreUnavailable, "store unavailable", nil)
+
+// Read 는 읽기 전용으로 접근한다.
+func (r *Repository) Read(ctx context.Context, fn func(context.Context, store.Reader) error) error {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.st == nil {
+		return errClosed
+	}
+	return fn(ctx, r.st.Reader())
+}
+
+// Write 는 쓰기를 하나씩 실행한다. nil 을 돌려주면 로컬 디스크에 확정된 것이다.
+func (r *Repository) Write(ctx context.Context, fn func(context.Context, store.Tx) error) error {
+	r.writeMu.Lock()
+	defer r.writeMu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.st == nil {
+		return errClosed
+	}
+	return r.st.RunTx(ctx, fn)
+}
+
+// Ping 은 DB 에 접근할 수 있는지 확인한다.
+func (r *Repository) Ping(ctx context.Context) error {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if r.st == nil {
+		return errClosed
+	}
+	return r.st.Ping(ctx)
+}
+
+// Status 는 DB 크기(WAL 포함)와 복제 상태이다.
+func (r *Repository) Status() model.RepositoryStatus {
+	s := model.RepositoryStatus{Replica: r.rep.Status()}
+	for _, suffix := range []string{"", "-wal"} {
+		if fi, err := os.Stat(r.dbPath + suffix); err == nil {
+			s.DBSizeBytes += fi.Size()
+		}
+	}
+	return s
+}
+
+// Close 는 마지막 복제를 하고 DB 를 닫는다. 두 번 불러도 된다.
+// 복제를 먼저 끝낸다. (복제가 읽는 WAL 이 DB 를 닫을 때 사라지지 않게 함)
+func (r *Repository) Close(ctx context.Context) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.st == nil {
+		return nil
+	}
+	err := errors.Join(r.rep.Close(ctx), r.st.Close())
+	r.st = nil
+	return err
+}

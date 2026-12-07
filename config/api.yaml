@@ -1,0 +1,8 @@
+# API 서버의 로컬 실행 설정. 비밀값을 넣지 않는다.
+app_id: zzul-api-local
+server:
+  listen: "127.0.0.1:8080"
+store:
+  path: ./data/zzul.db  # 로컬 DB 파일
+replica:
+  url: ""               # 아직 지원하지 않는다
