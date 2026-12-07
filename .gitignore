@@ -1,0 +1,12 @@
+*.exe
+*.test
+*.out
+coverage.*
+go.work
+go.work.sum
+.env
+.token
+logs/
+bin/
+data/
+.DS_Store
