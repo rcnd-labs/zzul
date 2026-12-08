@@ -111,3 +111,24 @@ curl -s -H "Authorization: Bearer $KEY" $B/v1/links/$ID | jq .history
 ```
 
 관리 API 는 같은 경로를 `/admin/api/links` 아래에서 세션 쿠키로 쓴다. 링크를 만들 때는 본문에 `site_id` 를 더한다.
+
+## 웹 서버(전달) 실행
+
+API 서버를 띄운 상태에서 `resolve` 키를 환경변수로 주고 실행한다.
+
+```sh
+ZZUL_API_KEY=<resolve 키> make run-web        # config/web.yaml, 127.0.0.1:8090
+```
+
+브라우저로 직접 열어 보려면 사이트의 `base_url` 을 `http://localhost:8090` 으로 등록하고 `http://localhost:8090/<코드>` 를 연다.
+
+| 설정 | 기본값 | 내용 |
+|---|---|---|
+| `api.url` | `http://127.0.0.1:8080` | API 서버 주소 |
+| `api.key` (`ZZUL_API_KEY`) | 필수 | `resolve` 키 |
+| `api.timeout` | `2s` | 넘으면 W04 |
+| `trust_forwarded_host` | `false` | 프록시가 `Host` 를 바꾸는 구성에서 `true` |
+| `trusted_proxy_hops` | `1` | 앞에 있는 프록시 수. 프록시 없이 직접 받으면 `0` |
+| `rate_limit.not_found_per_minute` | `30` | IP 별. `0` 이면 제한하지 않음 |
+
+프록시와 서비스 등록 예시는 `packaging/` 에 있다.

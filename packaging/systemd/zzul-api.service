@@ -1,0 +1,24 @@
+# 설치 위치 : 실행 파일 /opt/zzul/bin, 설정 /etc/zzul/api.yaml, 비밀값 /etc/zzul/api.env (권한 0600)
+[Unit]
+Description=zzul api server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zzul
+Group=zzul
+EnvironmentFile=-/etc/zzul/api.env
+ExecStart=/opt/zzul/bin/zzul-api --configPath /etc/zzul --configName api --logBasePath /var/log/zzul
+LogsDirectory=zzul
+StateDirectory=zzul
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+# 설정의 store.path 는 /var/lib/zzul 아래의 절대 경로로 둔다.

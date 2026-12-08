@@ -181,24 +181,18 @@ func (s *Service) expiry(now time.Time, typ model.CodeType, groupTTL time.Durati
 	return now.Add(*req), nil
 }
 
-// Resolved 는 복원 결과이다. ExpiresAt 이 0 값이면 만료 없음이다.
-type Resolved struct {
-	TargetURL string
-	ExpiresAt time.Time
-}
-
 // Resolve 는 단축 URL 의 목적지를 돌려준다. DB 를 쓰지 않는다.
 // 키의 범위 밖에 있는 링크는 없는 것으로 응답한다.
-func (s *Service) Resolve(ctx context.Context, key model.APIKey, shortURL string) (Resolved, error) {
+func (s *Service) Resolve(ctx context.Context, key model.APIKey, shortURL string) (model.Resolved, error) {
 	u, ok := ParseWebURL(shortURL)
 	if !ok {
-		return Resolved{}, model.NewError(model.CodeBadRequest, "short_url must be an absolute http(s) URL", nil)
+		return model.Resolved{}, model.NewError(model.CodeBadRequest, "short_url must be an absolute http(s) URL", nil)
 	}
 	c, ok := strings.CutPrefix(u.Path, "/")
 	if !ok || !code.Valid(c) {
-		return Resolved{}, model.ErrLinkNotFound
+		return model.Resolved{}, model.ErrLinkNotFound
 	}
-	var out Resolved
+	var out model.Resolved
 	err := s.repo.Read(ctx, func(ctx context.Context, r store.Reader) error {
 		l, err := r.GetLinkByCode(ctx, Host(u), c)
 		if err != nil {
@@ -221,7 +215,7 @@ func (s *Service) Resolve(ctx context.Context, key model.APIKey, shortURL string
 		if !l.ExpiresAt.IsZero() && !s.clk.Now().Before(l.ExpiresAt) {
 			return model.NewError(model.CodeLinkExpired, "link is expired", nil)
 		}
-		out = Resolved{TargetURL: l.TargetURL, ExpiresAt: l.ExpiresAt}
+		out = model.Resolved{TargetURL: l.TargetURL, ExpiresAt: l.ExpiresAt}
 		return nil
 	})
 	return out, err

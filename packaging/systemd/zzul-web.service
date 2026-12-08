@@ -1,0 +1,22 @@
+# 설치 위치 : 실행 파일 /opt/zzul/bin, 설정 /etc/zzul/web.yaml, 비밀값 /etc/zzul/web.env (권한 0600)
+[Unit]
+Description=zzul web server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zzul
+Group=zzul
+EnvironmentFile=-/etc/zzul/web.env
+ExecStart=/opt/zzul/bin/zzul-web --configPath /etc/zzul --configName web --logBasePath /var/log/zzul
+LogsDirectory=zzul
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

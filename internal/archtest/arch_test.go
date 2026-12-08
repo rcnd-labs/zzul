@@ -31,7 +31,10 @@ func service(more ...string) []string {
 var allowed = map[string][]string{
 	"internal/server/httpx": base,
 	"internal/server/api":   with("internal/server/httpx", "internal/service/link", "internal/service/auth", "internal/service/admin"),
-	"internal/server/web":   with("internal/server/httpx"),
+	"internal/server/web":   with("internal/server/httpx", "internal/service/forward"),
+
+	"internal/exts/zzulapi":            {"internal/base/model"},
+	"internal/exts/zzulapi/httpclient": {"internal/base/model", "internal/exts/zzulapi"},
 
 	"internal/repository":                    with("internal/repository/store", "internal/repository/replica"),
 	"internal/repository/store":              {"internal/base/model"},
@@ -40,9 +43,10 @@ var allowed = map[string][]string{
 	"internal/repository/replica/noop":       {"internal/base/model", "internal/repository/replica"},
 	"internal/repository/replica/litestream": {"internal/base/model", "internal/repository/replica"},
 
-	"internal/service/link":  service(),
-	"internal/service/auth":  service(),
-	"internal/service/admin": service("internal/service/link", "internal/service/auth"),
+	"internal/service/link":    service(),
+	"internal/service/auth":    service(),
+	"internal/service/admin":   service("internal/service/link", "internal/service/auth"),
+	"internal/service/forward": with("internal/exts/zzulapi"),
 
 	"internal/base/config": base,
 	"internal/base/code":   {"internal/base/model"},

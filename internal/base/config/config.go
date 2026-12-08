@@ -30,6 +30,14 @@ const (
 	KeySessionKey      = "admin.session_key"
 	KeyAccounts        = "admin.accounts"
 	EnvAdminSessionKey = "ZZUL_ADMIN_SESSION_KEY"
+
+	KeyAPIURL             = "api.url"
+	KeyAPIKey             = "api.key"
+	KeyAPITimeout         = "api.timeout"
+	KeyTrustForwardedHost = "trust_forwarded_host"
+	KeyTrustedProxyHops   = "trusted_proxy_hops"
+	KeyNotFoundPerMinute  = "rate_limit.not_found_per_minute"
+	EnvAPIKey             = "ZZUL_API_KEY"
 )
 
 // 기본값.
@@ -37,6 +45,11 @@ const (
 	DefaultAPIListen = "127.0.0.1:8080"
 	DefaultWebListen = "127.0.0.1:8090"
 	DefaultStorePath = "./data/zzul.db"
+
+	DefaultAPIURL            = "http://127.0.0.1:8080"
+	DefaultAPITimeout        = 2 * time.Second
+	DefaultTrustedProxyHops  = 1
+	DefaultNotFoundPerMinute = 30
 
 	DefaultMinTTL     = 5 * time.Minute
 	DefaultSessionTTL = 12 * time.Hour
@@ -74,7 +87,14 @@ type APIConfig struct {
 // WebConfig 는 웹 서버의 설정이다.
 type WebConfig struct {
 	apps.BaseAppConf
-	Listen string
+	Listen     string
+	APIURL     string
+	APIKey     string
+	APITimeout time.Duration
+
+	TrustForwardedHost bool
+	TrustedProxyHops   int
+	NotFoundPerMinute  int // 0 이면 제한하지 않는다
 }
 
 // LoadAPI 는 로딩된 설정에서 APIConfig 를 만들고 검증한다.
@@ -136,7 +156,20 @@ func read(base *apps.BaseAppConf) (*APIConfig, error) {
 
 // LoadWeb 은 로딩된 설정에서 WebConfig 를 만들고 검증한다.
 func LoadWeb(base *apps.BaseAppConf) (*WebConfig, error) {
-	c := &WebConfig{BaseAppConf: *base, Listen: apps.GetConfStr(KeyServerListen, DefaultWebListen)}
+	c := &WebConfig{
+		BaseAppConf: *base,
+		Listen:      apps.GetConfStr(KeyServerListen, DefaultWebListen),
+		APIURL:      apps.GetConfStr(KeyAPIURL, DefaultAPIURL),
+		APIKey:      apps.GetConfStr(KeyAPIKey, ""),
+
+		TrustForwardedHost: apps.GetConfBool(KeyTrustForwardedHost, false),
+		TrustedProxyHops:   apps.GetConfInt(KeyTrustedProxyHops, DefaultTrustedProxyHops),
+		NotFoundPerMinute:  apps.GetConfInt(KeyNotFoundPerMinute, DefaultNotFoundPerMinute),
+	}
+	var err error
+	if c.APITimeout, err = duration(KeyAPITimeout, DefaultAPITimeout); err != nil {
+		return c, err
+	}
 	return c, c.Validate()
 }
 
@@ -209,7 +242,22 @@ func duration(key string, def time.Duration) (time.Duration, error) {
 }
 
 // Validate 는 웹 서버의 설정을 검사한다.
-func (c *WebConfig) Validate() error { return validateCommon(c.AppID, c.Listen) }
+func (c *WebConfig) Validate() error {
+	u, err := url.Parse(c.APIURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+		return fmt.Errorf("config: %s must be http(s)://host", KeyAPIURL)
+	}
+	if c.APIKey == "" {
+		return fmt.Errorf("config: %s (or %s) is required", KeyAPIKey, EnvAPIKey)
+	}
+	if c.APITimeout <= 0 {
+		return fmt.Errorf("config: %s must be positive", KeyAPITimeout)
+	}
+	if c.TrustedProxyHops < 0 || c.NotFoundPerMinute < 0 {
+		return fmt.Errorf("config: %s and %s must not be negative", KeyTrustedProxyHops, KeyNotFoundPerMinute)
+	}
+	return validateCommon(c.AppID, c.Listen)
+}
 
 func validateCommon(appID, listen string) error {
 	if appID == "" {
