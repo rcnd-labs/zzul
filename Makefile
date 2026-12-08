@@ -1,7 +1,7 @@
-.PHONY: web web-check help build run-api run-web test vet fmt fmt-check check fix-check clean
+.PHONY: dev dev-reset web web-check help build run-api run-web test vet fmt fmt-check check fix-check clean
 
 help:
-	@echo "targets: web build run-api run-web test vet fmt check fix-check clean"
+	@echo "targets: dev dev-reset web build run-api run-web test vet fmt check fix-check clean"
 
 # 관리자 화면을 frontend/dist 에 만든다. 실행 파일에 담으므로 build, run-api 앞에 실행한다.
 web: frontend/node_modules
@@ -16,6 +16,13 @@ web-check: web
 
 build: web
 	go build -o bin/ ./cmd/...
+
+# 로컬 확인용 : 빌드한 뒤 API 서버와 웹 서버를 함께 띄운다. (scripts/dev.sh)
+dev: build
+	@API_PORT=$(API_PORT) WEB_PORT=$(WEB_PORT) scripts/dev.sh
+
+dev-reset:
+	rm -rf .dev
 
 run-api: web
 	go run ./cmd/zzul-api $(ARGS)
