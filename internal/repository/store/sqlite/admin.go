@@ -8,17 +8,9 @@ import (
 	"time"
 
 	"github.com/gtcheols/rcnd-common/dbs"
-	msqlite "modernc.org/sqlite"
-	sqlite3 "modernc.org/sqlite/lib"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 )
-
-// duplicated 는 유일 제약(기본 키 포함) 위반인지 알려 준다.
-func duplicated(err error) bool {
-	se, ok := errors.AsType[*msqlite.Error](err)
-	return ok && (se.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE || se.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY)
-}
 
 type siteRow struct {
 	SiteID         string `db:"site_id"`
@@ -184,13 +176,17 @@ func (q *queries) UpdateSite(ctx context.Context, s model.Site) error {
 	if err != nil {
 		return err
 	}
-	err = q.exec(ctx, "update site", `UPDATE site SET name = :name, base_url = :base_url, host = :host,
+	// 쓰기는 하나씩 실행하므로 먼저 확인해도 그사이에 바뀌지 않는다. (호스트의 UNIQUE 제약은 그대로 둔다)
+	other, err := q.GetSiteByHost(ctx, s.Host)
+	switch {
+	case err == nil && other.SiteID != s.SiteID:
+		return model.ErrAlreadyExists
+	case err != nil && !errors.Is(err, model.ErrNotFound):
+		return err
+	}
+	return q.exec(ctx, "update site", `UPDATE site SET name = :name, base_url = :base_url, host = :host,
        allowed_domains = :domains, status = :status WHERE site_id = :id`, dbs.P{"id": s.SiteID, "name": s.Name,
 		"base_url": s.BaseURL, "host": s.Host, "domains": domains, "status": string(s.Status)})
-	if duplicated(err) {
-		return model.ErrAlreadyExists
-	}
-	return err
 }
 
 func (q *queries) UpdateGroup(ctx context.Context, g model.Group) error {

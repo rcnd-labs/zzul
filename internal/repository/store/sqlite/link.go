@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/gtcheols/rcnd-common/dbs"
-	msqlite "modernc.org/sqlite"
-	sqlite3 "modernc.org/sqlite/lib"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
@@ -77,35 +75,25 @@ func (q *queries) InsertSite(ctx context.Context, s model.Site) error {
 	if err != nil {
 		return err
 	}
-	_, err = dbs.Exec(ctx, q.db, `
+	n, err := dbs.Update(ctx, q.db, `
 INSERT INTO site (site_id, name, base_url, host, allowed_domains, status, created_at)
-VALUES (:site_id, :name, :base_url, :host, :domains, :status, :created_at)`, dbs.P{
+VALUES (:site_id, :name, :base_url, :host, :domains, :status, :created_at)
+ON CONFLICT (host) DO NOTHING`, dbs.P{
 		"site_id": s.SiteID, "name": s.Name, "base_url": s.BaseURL, "host": s.Host,
 		"domains": domains, "status": string(s.Status), "created_at": unix(s.CreatedAt),
 	})
-	if duplicated(err) {
-		return model.ErrAlreadyExists
-	}
-	if err != nil {
-		return fmt.Errorf("sqlite: insert site: %w", err)
-	}
-	return nil
+	return inserted("insert site", n, err, model.ErrAlreadyExists)
 }
 
 func (q *queries) InsertGroup(ctx context.Context, g model.Group) error {
-	_, err := dbs.Exec(ctx, q.db, `
+	n, err := dbs.Update(ctx, q.db, `
 INSERT INTO site_group (site_id, group_id, name, link_ttl_sec, status, created_at)
-VALUES (:site_id, :group_id, :name, :ttl, :status, :created_at)`, dbs.P{
+VALUES (:site_id, :group_id, :name, :ttl, :status, :created_at)
+ON CONFLICT (site_id, group_id) DO NOTHING`, dbs.P{
 		"site_id": g.SiteID, "group_id": g.GroupID, "name": g.Name, "ttl": int64(g.LinkTTL / time.Second),
 		"status": string(g.Status), "created_at": unix(g.CreatedAt),
 	})
-	if duplicated(err) {
-		return model.ErrAlreadyExists
-	}
-	if err != nil {
-		return fmt.Errorf("sqlite: insert group: %w", err)
-	}
-	return nil
+	return inserted("insert group", n, err, model.ErrAlreadyExists)
 }
 
 func (q *queries) InsertLink(ctx context.Context, l model.Link) error {
@@ -113,20 +101,26 @@ func (q *queries) InsertLink(ctx context.Context, l model.Link) error {
 	if !l.ExpiresAt.IsZero() {
 		expires = l.ExpiresAt.Unix()
 	}
-	_, err := dbs.Exec(ctx, q.db, `
+	n, err := dbs.Update(ctx, q.db, `
 INSERT INTO link (link_id, site_id, group_id, code, code_type, target_url, status, expires_at, created_at, created_by, updated_at)
-VALUES (:link_id, :site_id, :group_id, :code, :code_type, :target_url, :status, :expires_at, :created_at, :created_by, :updated_at)`, dbs.P{
+VALUES (:link_id, :site_id, :group_id, :code, :code_type, :target_url, :status, :expires_at, :created_at, :created_by, :updated_at)
+ON CONFLICT (site_id, code) DO NOTHING`, dbs.P{
 		"link_id": l.LinkID, "site_id": l.SiteID, "group_id": l.GroupID, "code": l.Code,
 		"code_type": string(l.CodeType), "target_url": l.TargetURL, "status": string(l.Status),
 		"expires_at": expires, "created_at": unix(l.CreatedAt), "created_by": l.CreatedBy,
 		"updated_at": unix(l.UpdatedAt),
 	})
-	// link_id(기본 키)의 중복은 별도 코드(PRIMARYKEY)이므로 UNIQUE 위반은 (site_id, code) 뿐이다.
-	if se, ok := errors.AsType[*msqlite.Error](err); ok && se.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
-		return model.ErrCodeAlreadyUsed
-	}
+	return inserted("insert link", n, err, model.ErrCodeAlreadyUsed)
+}
+
+// inserted 는 `ON CONFLICT ... DO NOTHING` 삽입의 결과이다. 삽입한 행이 없으면 conflict 이다.
+// 중복은 정상적인 거절이므로 DB 오류를 일으키지 않는다. (dbs 가 실패한 쿼리를 ERROR 로 남김)
+func inserted(what string, rows int64, err, conflict error) error {
 	if err != nil {
-		return fmt.Errorf("sqlite: insert link: %w", err)
+		return fmt.Errorf("sqlite: %s: %w", what, err)
+	}
+	if rows == 0 {
+		return conflict
 	}
 	return nil
 }
