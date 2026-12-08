@@ -2,7 +2,7 @@ import { request } from './client'
 
 export type Status = 'active' | 'disabled'
 export type Permission = 'write' | 'resolve'
-export interface Site { site_id: string; name: string; base_url: string; status: Status }
+export interface Site { site_id: string; name: string; base_url: string; allowed_domains: string[]; status: Status }
 export interface Group {
   site_id: string; group_id: string; name: string; link_ttl: string; status: Status; link_count?: number
 }
@@ -34,8 +34,8 @@ export const api = {
   login: (account: string, password: string) => request<void>('POST', '/login', { id: account, password }),
   logout: () => request<void>('POST', '/logout'),
   sites: async () => (await request<Items<Site>>('GET', '/sites')).items,
-  createSite: (input: { name: string; base_url: string }) => request<Site>('POST', '/sites', input),
-  updateSite: (siteId: string, input: { name: string; base_url: string; status: Status }) =>
+  createSite: (input: { name: string; base_url: string; allowed_domains: string[] }) => request<Site>('POST', '/sites', input),
+  updateSite: (siteId: string, input: { name: string; base_url: string; allowed_domains: string[]; status: Status }) =>
     request<Site>('PATCH', `/sites/${id(siteId)}`, input),
   groups: async (siteId: string, counts = false) =>
     (await request<Items<Group>>('GET', `/sites/${id(siteId)}/groups${counts ? '?counts=true' : ''}`)).items,

@@ -73,11 +73,7 @@ SELECT l.link_id, l.site_id, l.group_id, l.code, l.code_type, l.target_url, l.st
 }
 
 func (q *queries) InsertSite(ctx context.Context, s model.Site) error {
-	domains := s.AllowedDomains
-	if domains == nil {
-		domains = []string{}
-	}
-	b, err := json.Marshal(domains)
+	domains, err := domainsJSON(s.AllowedDomains)
 	if err != nil {
 		return err
 	}
@@ -85,7 +81,7 @@ func (q *queries) InsertSite(ctx context.Context, s model.Site) error {
 INSERT INTO site (site_id, name, base_url, host, allowed_domains, status, created_at)
 VALUES (:site_id, :name, :base_url, :host, :domains, :status, :created_at)`, dbs.P{
 		"site_id": s.SiteID, "name": s.Name, "base_url": s.BaseURL, "host": s.Host,
-		"domains": string(b), "status": string(s.Status), "created_at": unix(s.CreatedAt),
+		"domains": domains, "status": string(s.Status), "created_at": unix(s.CreatedAt),
 	})
 	if duplicated(err) {
 		return model.ErrAlreadyExists
@@ -133,4 +129,12 @@ VALUES (:link_id, :site_id, :group_id, :code, :code_type, :target_url, :status, 
 		return fmt.Errorf("sqlite: insert link: %w", err)
 	}
 	return nil
+}
+
+func domainsJSON(domains []string) (string, error) {
+	if domains == nil {
+		domains = []string{}
+	}
+	b, err := json.Marshal(domains)
+	return string(b), err
 }

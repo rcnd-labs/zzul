@@ -4,6 +4,7 @@ package admin
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -73,8 +74,34 @@ func parseBaseURL(s string) (base, host string, err error) {
 	return u.Scheme + "://" + host, host, nil
 }
 
+const maxDomains = 100
+
+// 한글 도메인은 URL 에 쓰는 표기 그대로 비교하므로 문자 종류를 제한하지 않고, 도메인이 아닌 표기만 거른다.
+var domainPattern = regexp.MustCompile(`^[^\s/\\:@?#*%.,;\[\]]+(\.[^\s/\\:@?#*%.,;\[\]]+)*$`)
+
+// parseDomains 는 허용 목적지 도메인을 비교하는 형태(소문자, 끝의 점 없음)로 만들고 중복을 뺀다.
+func parseDomains(in []string) ([]string, error) {
+	out := []string{}
+	for _, d := range in {
+		d = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(d)), ".")
+		if d == "" {
+			continue
+		}
+		if len(d) > 253 || !domainPattern.MatchString(d) {
+			return nil, bad("allowed_domains must be domain names such as example.com")
+		}
+		if !slices.Contains(out, d) {
+			out = append(out, d)
+		}
+	}
+	if len(out) > maxDomains {
+		return nil, bad("allowed_domains can have up to 100 entries")
+	}
+	return out, nil
+}
+
 // CreateSite 는 사이트를 등록한다.
-func (s *Service) CreateSite(ctx context.Context, name, baseURL string) (model.Site, error) {
+func (s *Service) CreateSite(ctx context.Context, name, baseURL string, allowedDomains []string) (model.Site, error) {
 	if err := checkName(name); err != nil {
 		return model.Site{}, err
 	}
@@ -82,7 +109,11 @@ func (s *Service) CreateSite(ctx context.Context, name, baseURL string) (model.S
 	if err != nil {
 		return model.Site{}, err
 	}
-	site := model.Site{SiteID: s.newID(), Name: name, BaseURL: base, Host: host,
+	domains, err := parseDomains(allowedDomains)
+	if err != nil {
+		return model.Site{}, err
+	}
+	site := model.Site{SiteID: s.newID(), Name: name, BaseURL: base, Host: host, AllowedDomains: domains,
 		Status: model.StatusActive, CreatedAt: s.now()}
 	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error { return tx.InsertSite(ctx, site) })
 	return site, err
@@ -99,7 +130,7 @@ func (s *Service) ListSites(ctx context.Context) (sites []model.Site, err error)
 
 // UpdateSite 는 nil 이 아닌 항목을 바꾼다. 기준 주소의 호스트를 바꾸면 이미 배포한 단축 URL 은 열리지 않는다.
 func (s *Service) UpdateSite(ctx context.Context, siteID string,
-	name, baseURL *string, status *model.Status) (site model.Site, err error) {
+	name, baseURL *string, allowedDomains *[]string, status *model.Status) (site model.Site, err error) {
 	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
 		site, err = tx.GetSite(ctx, siteID)
 		if err != nil {
@@ -116,6 +147,11 @@ func (s *Service) UpdateSite(ctx context.Context, siteID string,
 				return err
 			}
 			site.Status = *status
+		}
+		if allowedDomains != nil {
+			if site.AllowedDomains, err = parseDomains(*allowedDomains); err != nil {
+				return err
+			}
 		}
 		if baseURL != nil {
 			if site.BaseURL, site.Host, err = parseBaseURL(*baseURL); err != nil {

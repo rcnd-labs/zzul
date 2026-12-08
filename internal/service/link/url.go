@@ -2,6 +2,7 @@ package link
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
@@ -39,4 +40,16 @@ func parseTarget(s string) (*url.URL, error) {
 		}
 	}
 	return nil, model.NewError(model.CodeInvalidTargetURL, "target_url must be an absolute http(s) URL without user info, up to 2048 characters", nil)
+}
+
+// domainAllowed 는 목적지의 호스트가 목록의 도메인이거나 그 하위 도메인인지 확인한다. 목록이 비면 모두 허용한다.
+// 포트는 보지 않는다. domains 는 소문자이며 끝의 점이 없다.
+func domainAllowed(domains []string, target *url.URL) bool {
+	if len(domains) == 0 {
+		return true
+	}
+	name := strings.TrimSuffix(strings.ToLower(target.Hostname()), ".")
+	return slices.ContainsFunc(domains, func(d string) bool {
+		return name == d || strings.HasSuffix(name, "."+d)
+	})
 }

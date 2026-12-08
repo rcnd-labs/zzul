@@ -19,6 +19,7 @@ const (
 	CodeAPIKeyInvalid    ErrorCode = "API_KEY_INVALID"
 	CodePermissionDenied ErrorCode = "PERMISSION_DENIED"
 	CodeGroupDisabled    ErrorCode = "GROUP_DISABLED"
+	CodeDomainNotAllowed ErrorCode = "TARGET_DOMAIN_NOT_ALLOWED"
 	CodeLinkExpired      ErrorCode = "LINK_EXPIRED"
 	CodeLinkDisabled     ErrorCode = "LINK_DISABLED"
 	CodeRateLimited      ErrorCode = "RATE_LIMITED"

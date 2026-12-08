@@ -160,7 +160,11 @@ func (s *Service) UpdateTarget(ctx context.Context, who Caller, linkID, targetUR
 		if l.TargetURL == targetURL {
 			return nil, nil
 		}
-		if err := checkNotOwnSite(ctx, tx, Host(target)); err != nil {
+		site, err := tx.GetSite(ctx, l.SiteID)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkTarget(ctx, tx, site, target); err != nil {
 			return nil, err
 		}
 		h := &model.History{Action: model.ActionTarget, OldValue: l.TargetURL, NewValue: targetURL}

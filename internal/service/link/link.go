@@ -4,6 +4,7 @@ package link
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"time"
 
@@ -47,6 +48,7 @@ type CreateRequest struct {
 	TargetURL string
 	Code      *string
 	TTL       *time.Duration
+	Invalid   *model.Error // 입력을 해석하며 찾은 오류. 있으면 만들지 않는다
 }
 
 // Created 는 생성한 링크와 그 단축 URL 이다.
@@ -80,79 +82,165 @@ func AdminCaller(account, siteID string) Caller {
 	return Caller{SiteID: siteID, Actor: "admin:" + account}
 }
 
+// MaxBatch 는 한 번에 만들 수 있는 링크 수이다.
+const MaxBatch = 1000
+
 // Create 는 who 의 사이트에 링크를 만든다.
-func (s *Service) Create(ctx context.Context, who Caller, req CreateRequest) (Created, error) {
-	if who.SiteID == "" {
-		return Created{}, model.NewError(model.CodeBadRequest, "site_id is required", nil)
-	}
-	if req.GroupID == "" {
-		return Created{}, model.NewError(model.CodeBadRequest, "group_id is required", nil)
-	}
-	if who.GroupID != "" && who.GroupID != req.GroupID {
-		return Created{}, denied()
-	}
-	target, err := parseTarget(req.TargetURL)
-	if err != nil {
+func (s *Service) Create(ctx context.Context, who Caller, req CreateRequest) (out Created, err error) {
+	if err := checkScope(who, req.GroupID); err != nil {
 		return Created{}, err
 	}
-	if req.Code != nil {
-		if err := code.ValidateAlias(*req.Code, s.opt.Reserved); err != nil {
-			return Created{}, err
-		}
-		return s.insert(ctx, who, req, Host(target), model.CodeTypeAlias, *req.Code)
-	}
-	for range randomAttempts {
-		out, err := s.insert(ctx, who, req, Host(target), model.CodeTypeRandom, s.random(s.opt.RandomLength))
-		if !errors.Is(err, model.ErrCodeAlreadyUsed) {
-			return out, err
-		}
-	}
-	return Created{}, model.NewError(model.CodeInternal, "could not allocate a code", nil)
-}
-
-func (s *Service) insert(ctx context.Context, who Caller, req CreateRequest, targetHost string,
-	typ model.CodeType, c string) (Created, error) {
-	var out Created
-	err := s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
-		site, err := tx.GetSite(ctx, who.SiteID)
+	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
+		p, err := s.place(ctx, tx, who, req.GroupID)
 		if err != nil {
 			return err
 		}
-		group, err := tx.GetGroup(ctx, who.SiteID, req.GroupID)
-		if errors.Is(err, model.ErrNotFound) {
-			return denied()
-		}
-		if err != nil {
-			return err
-		}
-		if site.Status != model.StatusActive || group.Status != model.StatusActive {
-			return model.NewError(model.CodeGroupDisabled, "site or group is disabled", nil)
-		}
-		if err := checkNotOwnSite(ctx, tx, targetHost); err != nil {
-			return err
-		}
-
-		now := s.clk.Now().UTC().Truncate(time.Second) // 저장 단위(초)와 응답을 맞춘다
-		expires, err := s.expiry(now, typ, group.LinkTTL, req.TTL)
-		if err != nil {
-			return err
-		}
-		l := model.Link{
-			LinkID: ulid.MustNew(ulid.Timestamp(now), ulid.DefaultEntropy()).String(),
-			SiteID: site.SiteID, GroupID: group.GroupID, Code: c, CodeType: typ,
-			TargetURL: req.TargetURL, Status: model.StatusActive, ExpiresAt: expires,
-			CreatedAt: now, CreatedBy: who.Actor, UpdatedAt: now,
-		}
-		if err := tx.InsertLink(ctx, l); err != nil {
-			return err
-		}
-		out = Created{Link: l, BaseURL: site.BaseURL, ShortURL: site.BaseURL + "/" + c}
-		return nil
+		out, err = s.insert(ctx, tx, who, p, req)
+		return err
 	})
 	if err != nil {
 		return Created{}, err
 	}
 	return out, nil
+}
+
+// BatchResult 는 일괄 생성의 항목 하나의 결과이다. Err 가 nil 이면 Created 이다.
+type BatchResult struct {
+	Created Created
+	Err     *model.Error
+}
+
+// CreateBatch 는 업무 그룹에 여러 링크를 한 트랜잭션으로 만든다. 결과는 요청과 같은 순서이다.
+// 항목의 검증 실패는 그 항목의 결과에 담고, 저장 실패는 아무것도 만들지 않고 오류를 돌려준다.
+// reqs 의 GroupID 는 쓰지 않는다.
+func (s *Service) CreateBatch(ctx context.Context, who Caller, groupID string, reqs []CreateRequest) ([]BatchResult, error) {
+	if err := checkScope(who, groupID); err != nil {
+		return nil, err
+	}
+	if len(reqs) == 0 || len(reqs) > MaxBatch {
+		return nil, model.NewError(model.CodeBadRequest, "items must have 1 to 1000 entries", nil)
+	}
+	out := make([]BatchResult, len(reqs))
+	err := s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
+		p, err := s.place(ctx, tx, who, groupID)
+		if err != nil {
+			return err
+		}
+		for i, req := range reqs {
+			created, err := s.insert(ctx, tx, who, p, req)
+			if err == nil {
+				out[i].Created = created
+				continue
+			}
+			e, ok := errors.AsType[*model.Error](err)
+			if !ok || e.Code == model.CodeInternal {
+				return err
+			}
+			out[i].Err = e
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func checkScope(who Caller, groupID string) error {
+	if who.SiteID == "" {
+		return model.NewError(model.CodeBadRequest, "site_id is required", nil)
+	}
+	if groupID == "" {
+		return model.NewError(model.CodeBadRequest, "group_id is required", nil)
+	}
+	if who.GroupID != "" && who.GroupID != groupID {
+		return denied()
+	}
+	return nil
+}
+
+// place 는 링크를 만들 사이트와 업무 그룹이다.
+type place struct {
+	site  model.Site
+	group model.Group
+}
+
+func (s *Service) place(ctx context.Context, tx store.Tx, who Caller, groupID string) (place, error) {
+	site, err := tx.GetSite(ctx, who.SiteID)
+	if err != nil {
+		return place{}, err
+	}
+	group, err := tx.GetGroup(ctx, who.SiteID, groupID)
+	if errors.Is(err, model.ErrNotFound) {
+		return place{}, denied()
+	}
+	if err != nil {
+		return place{}, err
+	}
+	if site.Status != model.StatusActive || group.Status != model.StatusActive {
+		return place{}, model.NewError(model.CodeGroupDisabled, "site or group is disabled", nil)
+	}
+	return place{site: site, group: group}, nil
+}
+
+// insert 는 링크 하나를 검증해 넣는다. 실패하면 아무것도 남기지 않는다.
+func (s *Service) insert(ctx context.Context, tx store.Tx, who Caller, p place, req CreateRequest) (Created, error) {
+	if req.Invalid != nil {
+		return Created{}, req.Invalid
+	}
+	target, err := parseTarget(req.TargetURL)
+	if err != nil {
+		return Created{}, err
+	}
+	typ := model.CodeTypeRandom
+	if req.Code != nil {
+		if err := code.ValidateAlias(*req.Code, s.opt.Reserved); err != nil {
+			return Created{}, err
+		}
+		typ = model.CodeTypeAlias
+	}
+	if err := checkTarget(ctx, tx, p.site, target); err != nil {
+		return Created{}, err
+	}
+	now := s.clk.Now().UTC().Truncate(time.Second) // 저장 단위(초)와 응답을 맞춘다
+	expires, err := s.expiry(now, typ, p.group.LinkTTL, req.TTL)
+	if err != nil {
+		return Created{}, err
+	}
+	l := model.Link{
+		LinkID: ulid.MustNew(ulid.Timestamp(now), ulid.DefaultEntropy()).String(),
+		SiteID: p.site.SiteID, GroupID: p.group.GroupID, CodeType: typ,
+		TargetURL: req.TargetURL, Status: model.StatusActive, ExpiresAt: expires,
+		CreatedAt: now, CreatedBy: who.Actor, UpdatedAt: now,
+	}
+	if req.Code != nil {
+		l.Code = *req.Code
+		err = tx.InsertLink(ctx, l)
+	} else {
+		err = model.ErrCodeAlreadyUsed
+		for i := 0; i < randomAttempts && errors.Is(err, model.ErrCodeAlreadyUsed); i++ {
+			l.Code = s.random(s.opt.RandomLength)
+			err = tx.InsertLink(ctx, l)
+		}
+		if errors.Is(err, model.ErrCodeAlreadyUsed) {
+			err = model.NewError(model.CodeInternal, "could not allocate a code", nil)
+		}
+	}
+	if err != nil {
+		return Created{}, err
+	}
+	return Created{Link: l, BaseURL: p.site.BaseURL, ShortURL: p.site.BaseURL + "/" + l.Code}, nil
+}
+
+// checkTarget 은 사이트의 링크가 target 을 목적지로 삼을 수 있는지 확인한다.
+func checkTarget(ctx context.Context, r store.Reader, site model.Site, target *url.URL) error {
+	if err := checkNotOwnSite(ctx, r, Host(target)); err != nil {
+		return err
+	}
+	if !domainAllowed(site.AllowedDomains, target) {
+		return model.NewError(model.CodeDomainNotAllowed, "target domain is not allowed", nil)
+	}
+	return nil
 }
 
 // checkNotOwnSite 는 자기 사이트의 단축 URL 을 목적지로 삼지 못하게 한다. (전달이 순환할 수 있음)

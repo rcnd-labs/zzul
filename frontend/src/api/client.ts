@@ -58,6 +58,8 @@ export function errorText(err: unknown): string {
       return '중지한 사이트나 업무 그룹에는 링크를 만들 수 없습니다'
     case 'INVALID_TARGET_URL':
       return 'http(s) 주소를 입력하세요. 단축 URL 사이트는 목적지로 쓸 수 없습니다'
+    case 'TARGET_DOMAIN_NOT_ALLOWED':
+      return '이 사이트에서 허용하지 않은 도메인입니다'
     case 'NOT_FOUND':
       return '대상을 찾을 수 없습니다. 새로 고쳐 주세요'
     case 'BAD_REQUEST':

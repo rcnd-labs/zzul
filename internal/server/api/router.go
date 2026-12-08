@@ -23,7 +23,10 @@ import (
 	"github.com/gtcheols/rcnd-zzul/internal/service/status"
 )
 
-const maxBodyBytes = 64 << 10
+const (
+	maxBodyBytes      = 64 << 10
+	maxBatchBodyBytes = 4 << 20 // 2,048자 URL 1,000건을 담는다
+)
 
 // Deps 는 API 서버의 핸들러가 쓰는 의존성이다.
 type Deps struct {
@@ -57,6 +60,7 @@ var statuses = map[model.ErrorCode]int{
 	model.CodeLoginRequired:    http.StatusUnauthorized,
 	model.CodeLoginFailed:      http.StatusUnauthorized,
 	model.CodePermissionDenied: http.StatusForbidden,
+	model.CodeDomainNotAllowed: http.StatusForbidden,
 	model.CodeLinkNotFound:     http.StatusNotFound,
 	model.CodeNotFound:         http.StatusNotFound,
 	model.CodeCodeAlreadyUsed:  http.StatusConflict,
@@ -121,9 +125,11 @@ func handle(fn echo.HandlerFunc) echo.HandlerFunc {
 }
 
 // decode 는 JSON 본문 하나를 읽는다. 모르는 필드는 무시한다.
-func decode(c *echo.Context, v any) error {
+func decode(c *echo.Context, v any) error { return decodeLimit(c, v, maxBodyBytes) }
+
+func decodeLimit(c *echo.Context, v any, limit int64) error {
 	r := c.Request()
-	dec := json.NewDecoder(http.MaxBytesReader(c.Response(), r.Body, maxBodyBytes))
+	dec := json.NewDecoder(http.MaxBytesReader(c.Response(), r.Body, limit))
 	if err := dec.Decode(v); err != nil {
 		return model.NewError(model.CodeBadRequest, "request body must be JSON", err)
 	}

@@ -180,9 +180,13 @@ func (q *queries) exec(ctx context.Context, what, query string, p dbs.P) error {
 }
 
 func (q *queries) UpdateSite(ctx context.Context, s model.Site) error {
-	err := q.exec(ctx, "update site",
-		`UPDATE site SET name = :name, base_url = :base_url, host = :host, status = :status WHERE site_id = :id`,
-		dbs.P{"id": s.SiteID, "name": s.Name, "base_url": s.BaseURL, "host": s.Host, "status": string(s.Status)})
+	domains, err := domainsJSON(s.AllowedDomains)
+	if err != nil {
+		return err
+	}
+	err = q.exec(ctx, "update site", `UPDATE site SET name = :name, base_url = :base_url, host = :host,
+       allowed_domains = :domains, status = :status WHERE site_id = :id`, dbs.P{"id": s.SiteID, "name": s.Name,
+		"base_url": s.BaseURL, "host": s.Host, "domains": domains, "status": string(s.Status)})
 	if duplicated(err) {
 		return model.ErrAlreadyExists
 	}
