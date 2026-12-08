@@ -18,6 +18,7 @@ var (
 
 func main() {
 	r := api.New()
+	r.Version = version
 	opts := append(api.Options(),
 		apps.WithVersion(version, build),
 		apps.WithPreparer(r.Prepare),

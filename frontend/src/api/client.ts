@@ -52,6 +52,12 @@ export function errorText(err: unknown): string {
       return '시도가 많습니다. 잠시 후 다시 시도하세요'
     case 'STORE_UNAVAILABLE':
       return '데이터를 읽거나 쓸 수 없습니다'
+    case 'LINK_NOT_FOUND':
+      return '링크를 찾을 수 없습니다'
+    case 'GROUP_DISABLED':
+      return '중지한 사이트나 업무 그룹에는 링크를 만들 수 없습니다'
+    case 'INVALID_TARGET_URL':
+      return 'http(s) 주소를 입력하세요. 단축 URL 사이트는 목적지로 쓸 수 없습니다'
     case 'NOT_FOUND':
       return '대상을 찾을 수 없습니다. 새로 고쳐 주세요'
     case 'BAD_REQUEST':

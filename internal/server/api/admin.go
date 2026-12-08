@@ -38,7 +38,7 @@ type groupBody struct {
 	LinkTTL   string       `json:"link_ttl"`
 	Status    model.Status `json:"status"`
 	CreatedAt time.Time    `json:"created_at"`
-	LinkCount *int         `json:"link_count,omitempty"` // 목록에만 담는다
+	LinkCount *int         `json:"link_count,omitempty"` // 목록에 counts=true 일 때만 담는다
 }
 
 func toGroup(g model.Group) groupBody {
@@ -160,6 +160,10 @@ func registerAdmin(e *echo.Echo, d Deps) {
 		return c.NoContent(http.StatusNoContent)
 	}))
 
+	g.GET("/status", private(func(c *echo.Context) error {
+		return c.JSON(http.StatusOK, toStatus(d.Status.Report()))
+	}))
+
 	g.GET("/sites", private(func(c *echo.Context) error {
 		sites, err := d.Admin.ListSites(c.Request().Context())
 		if err != nil {
@@ -198,13 +202,17 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 
 	g.GET("/sites/:siteId/groups", private(func(c *echo.Context) error {
-		groups, err := d.Admin.ListGroups(c.Request().Context(), c.Param("siteId"))
+		// 링크 수는 모든 링크를 훑으므로 요청할 때만 센다.
+		counts := c.QueryParam("counts") == "true"
+		groups, err := d.Admin.ListGroups(c.Request().Context(), c.Param("siteId"), counts)
 		if err != nil {
 			return err
 		}
 		return c.JSON(http.StatusOK, list(groups, func(g admin.GroupSummary) groupBody {
 			body := toGroup(g.Group)
-			body.LinkCount = &g.Links
+			if counts {
+				body.LinkCount = &g.Links
+			}
 			return body
 		}))
 	}))

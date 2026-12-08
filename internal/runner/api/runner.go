@@ -24,12 +24,15 @@ import (
 	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
 	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
 	"github.com/gtcheols/rcnd-zzul/internal/service/link"
+	"github.com/gtcheols/rcnd-zzul/internal/service/status"
 )
 
 const statusInterval = time.Minute
 
 // Runner 는 API 서버의 자원을 갖는다.
 type Runner struct {
+	Version string // 대시보드에 보이는 버전. cmd 가 정한다
+
 	conf   *config.APIConfig
 	unlock func() error
 	repo   *repository.Repository
@@ -145,6 +148,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		}),
 		Admin:    admin.New(r.repo, clk, r.conf.MinTTL),
 		Keys:     r.keys,
+		Status:   status.New(r.repo, clk, r.Version),
 		Web:      frontend.Web(),
 		Sessions: auth.NewSessions(clk, r.conf.Accounts, []byte(r.conf.SessionKey), r.conf.SessionTTL),
 	})

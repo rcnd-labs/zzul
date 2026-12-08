@@ -45,3 +45,28 @@ export function safeRedirect(value: unknown): string {
     ? value
     : '/'
 }
+
+export const LINK_STATUS = {
+  active: { text: '사용', color: 'success' },
+  disabled: { text: '중지', color: undefined },
+  expired: { text: '만료', color: undefined },
+} as const
+
+export const shortText = (url: string) => url.replace(/^https?:\/\//, '')
+
+export function bytes(n: number): string {
+  if (n < 1024) return `${n}B`
+  const units = ['KB', 'MB', 'GB']
+  let i = -1
+  do {
+    n /= 1024
+    i++
+  } while (n >= 1024 && i < units.length - 1)
+  return `${n < 10 ? n.toFixed(1) : Math.round(n)}${units[i]}`
+}
+
+/** 이력의 주체. "admin:<계정>" 또는 "key:<key_id>". */
+export function actorText(actor: string, keyName: (keyId: string) => string | undefined): string {
+  const [kind, name = ''] = actor.split(/:(.*)/s)
+  return kind === 'key' ? `API: ${keyName(name) ?? name}` : name
+}

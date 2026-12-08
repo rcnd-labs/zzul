@@ -9,7 +9,7 @@ import StateBlock from '../components/StateBlock.vue'
 import { ttlText } from '../lib/format'
 import { useLoad } from '../lib/load'
 
-const list = useLoad(sitesWithGroups)
+const list = useLoad(() => sitesWithGroups(true))
 void list.load()
 
 const editingSite = ref<{ site?: Site; links: number }>()

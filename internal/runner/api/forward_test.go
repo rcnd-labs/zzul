@@ -83,6 +83,15 @@ func TestForwardThroughWeb(t *testing.T) {
 		t.Fatal(got)
 	}
 	open("/none", 404)
+	st := c.call("GET", "/admin/api/status", "", "", "", 200)
+	webs := st["web_servers"].([]any)
+	if st["requests_1h"].(float64) != 2 || st["errors_1h"].(float64) != 0 || st["resolve_p95_ms"] == nil ||
+		len(webs) != 1 || webs[0].(map[string]any)["id"] != "w" {
+		t.Fatalf("status: %v", st)
+	}
+	if st["replica"].(map[string]any)["enabled"] != false {
+		t.Fatalf("replica: %v", st)
+	}
 	c.call("POST", "/admin/api/links/"+linkID+"/disable", "", "", "", 200)
 	open("/guide", 410)
 	r.Finalize(t.Context())
