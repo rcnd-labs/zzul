@@ -180,13 +180,14 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 	g.PATCH("/sites/:siteId", private(func(c *echo.Context) error {
 		var req struct {
-			Name   *string       `json:"name"`
-			Status *model.Status `json:"status"`
+			Name    *string       `json:"name"`
+			BaseURL *string       `json:"base_url"`
+			Status  *model.Status `json:"status"`
 		}
 		if err := decode(c, &req); err != nil {
 			return err
 		}
-		s, err := d.Admin.UpdateSite(c.Request().Context(), c.Param("siteId"), req.Name, req.Status)
+		s, err := d.Admin.UpdateSite(c.Request().Context(), c.Param("siteId"), req.Name, req.BaseURL, req.Status)
 		if err != nil {
 			return err
 		}

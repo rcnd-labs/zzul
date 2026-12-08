@@ -70,7 +70,7 @@ curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.ex
 |---|---|---|
 | POST | `/login`, `/logout` | `id`, `password` |
 | GET, POST | `/sites` | `name`, `base_url` |
-| PATCH | `/sites/{siteId}` | `name`, `status` |
+| PATCH | `/sites/{siteId}` | `name`, `base_url`, `status`. 호스트를 바꾸면 배포한 단축 URL 이 열리지 않는다 |
 | GET, POST | `/sites/{siteId}/groups` | `group_id`, `name`, `link_ttl` |
 | PATCH | `/sites/{siteId}/groups/{groupId}` | `name`, `link_ttl`, `status` |
 | GET, POST | `/keys` | `name`, `permission`, `site_id`, `group_id` |

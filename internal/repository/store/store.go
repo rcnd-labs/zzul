@@ -18,6 +18,8 @@ type Reader interface {
 	SelectHistory(ctx context.Context, linkID string) ([]model.History, error)
 	GetSite(ctx context.Context, siteID string) (model.Site, error)
 	GetSiteByHost(ctx context.Context, host string) (model.Site, error)
+	// GetFormerHostOwner 는 host 를 예전에 쓴 사이트의 ID 이다.
+	GetFormerHostOwner(ctx context.Context, host string) (string, error)
 	SelectSites(ctx context.Context) ([]model.Site, error)
 	GetGroup(ctx context.Context, siteID, groupID string) (model.Group, error)
 	SelectGroups(ctx context.Context, siteID string) ([]model.Group, error)
@@ -32,7 +34,10 @@ type Tx interface {
 	// InsertSite, InsertGroup 은 중복이면 model.ErrAlreadyExists 를 돌려준다.
 	InsertSite(ctx context.Context, s model.Site) error
 	InsertGroup(ctx context.Context, g model.Group) error
-	// UpdateSite 는 이름과 상태를, UpdateGroup 은 이름, 유효 기간, 상태를 바꾼다.
+	// SetFormerHost 는 host 를 siteID 의 예전 호스트로 남기고, DeleteFormerHost 는 지운다.
+	SetFormerHost(ctx context.Context, host, siteID string) error
+	DeleteFormerHost(ctx context.Context, host string) error
+	// UpdateSite 는 이름, 기준 주소, 상태를(호스트가 중복이면 model.ErrAlreadyExists), UpdateGroup 은 이름, 유효 기간, 상태를 바꾼다.
 	UpdateSite(ctx context.Context, s model.Site) error
 	UpdateGroup(ctx context.Context, g model.Group) error
 	InsertKey(ctx context.Context, k model.APIKey) error

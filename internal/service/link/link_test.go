@@ -80,7 +80,7 @@ func TestTTLAndExpiry(t *testing.T) {
 
 	// 중지는 만료보다 먼저 판정한다.
 	if err := repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
-		return tx.UpdateSite(ctx, model.Site{SiteID: "s", Name: "s", Status: model.StatusDisabled})
+		return tx.UpdateSite(ctx, model.Site{SiteID: "s", Name: "s", BaseURL: "https://s.test", Host: "s.test", Status: model.StatusDisabled})
 	}); err != nil {
 		t.Fatal(err)
 	}

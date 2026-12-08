@@ -180,8 +180,29 @@ func (q *queries) exec(ctx context.Context, what, query string, p dbs.P) error {
 }
 
 func (q *queries) UpdateSite(ctx context.Context, s model.Site) error {
-	return q.exec(ctx, "update site", `UPDATE site SET name = :name, status = :status WHERE site_id = :id`,
-		dbs.P{"id": s.SiteID, "name": s.Name, "status": string(s.Status)})
+	err := q.exec(ctx, "update site",
+		`UPDATE site SET name = :name, base_url = :base_url, host = :host, status = :status WHERE site_id = :id`,
+		dbs.P{"id": s.SiteID, "name": s.Name, "base_url": s.BaseURL, "host": s.Host, "status": string(s.Status)})
+	if duplicated(err) {
+		return model.ErrAlreadyExists
+	}
+	return err
+}
+
+func (q *queries) GetFormerHostOwner(ctx context.Context, host string) (string, error) {
+	r, err := getOne[struct {
+		SiteID string `db:"site_id"`
+	}](ctx, q, `SELECT site_id FROM site_former_host WHERE host = :host`, dbs.P{"host": host})
+	return r.SiteID, err
+}
+
+func (q *queries) SetFormerHost(ctx context.Context, host, siteID string) error {
+	return q.exec(ctx, "set former host", `INSERT OR REPLACE INTO site_former_host (host, site_id) VALUES (:host, :id)`,
+		dbs.P{"host": host, "id": siteID})
+}
+
+func (q *queries) DeleteFormerHost(ctx context.Context, host string) error {
+	return q.exec(ctx, "delete former host", `DELETE FROM site_former_host WHERE host = :host`, dbs.P{"host": host})
 }
 
 func (q *queries) UpdateGroup(ctx context.Context, g model.Group) error {

@@ -159,6 +159,20 @@ func TestRegisterCreateResolve(t *testing.T) {
 	c.call("POST", "/admin/api/links", `{"site_id":"`+siteID+`","group_id":"notice","target_url":"https://example.com/by-admin"}`, "", "", 201)
 	c.call("POST", "/admin/api/links", `{"group_id":"notice","target_url":"https://example.com"}`, "", "", 400)
 
+	// 기준 주소 변경 : 새 주소로만 열리고, 예전 주소는 다른 사이트가 쓸 수 없다.
+	sitePath := "/admin/api/sites/" + siteID
+	c.call("PATCH", sitePath, `{"base_url":"https://go.example.com"}`, "", "", 200)
+	c.call("GET", resolveURL("https://go.example.com/summer-sale"), "", resolve, "", 200)
+	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 404)
+	c.call("POST", "/admin/api/sites", siteBody, "", "", 409)
+	other := c.call("POST", "/admin/api/sites", `{"name":"o","base_url":"https://other.example.com"}`, "", "", 201)
+	otherPath := "/admin/api/sites/" + other["site_id"].(string)
+	c.call("PATCH", otherPath, `{"base_url":"https://s.example.com"}`, "", "", 409)
+	c.call("PATCH", otherPath, `{"base_url":"https://go.example.com"}`, "", "", 409)
+	c.call("PATCH", sitePath, `{"base_url":"https://s.example.com/path"}`, "", "", 400)
+	c.call("PATCH", sitePath, `{"base_url":"https://s.example.com"}`, "", "", 200) // 자기 예전 주소로는 되돌릴 수 있다
+	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 200)
+
 	c.call("PATCH", groups+"/notice", `{"status":"disabled"}`, "", "", 200)
 	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 410)
 	c.call("POST", "/v1/links", create, write, "", 409)
