@@ -10,6 +10,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
 	"github.com/gtcheols/rcnd-zzul/internal/service/link"
 )
 
@@ -37,6 +38,7 @@ type groupBody struct {
 	LinkTTL   string       `json:"link_ttl"`
 	Status    model.Status `json:"status"`
 	CreatedAt time.Time    `json:"created_at"`
+	LinkCount *int         `json:"link_count,omitempty"` // 목록에만 담는다
 }
 
 func toGroup(g model.Group) groupBody {
@@ -52,12 +54,13 @@ type keyBody struct {
 	GroupID    string           `json:"group_id"`
 	CreatedAt  time.Time        `json:"created_at"`
 	RevokedAt  *time.Time       `json:"revoked_at"`
+	LastUsedAt *time.Time       `json:"last_used_at"`
 	APIKey     string           `json:"api_key,omitempty"` // 발급 응답에만 담는다
 }
 
 func toKey(k model.APIKey) keyBody {
 	return keyBody{KeyID: k.KeyID, Name: k.Name, Permission: k.Permission, SiteID: k.SiteID, GroupID: k.GroupID,
-		CreatedAt: k.CreatedAt, RevokedAt: optionalTime(k.RevokedAt)}
+		CreatedAt: k.CreatedAt, RevokedAt: optionalTime(k.RevokedAt), LastUsedAt: optionalTime(k.LastUsedAt)}
 }
 
 type items[T any] struct {
@@ -199,7 +202,11 @@ func registerAdmin(e *echo.Echo, d Deps) {
 		if err != nil {
 			return err
 		}
-		return c.JSON(http.StatusOK, list(groups, toGroup))
+		return c.JSON(http.StatusOK, list(groups, func(g admin.GroupSummary) groupBody {
+			body := toGroup(g.Group)
+			body.LinkCount = &g.Links
+			return body
+		}))
 	}))
 	g.POST("/sites/:siteId/groups", private(func(c *echo.Context) error {
 		var req struct {

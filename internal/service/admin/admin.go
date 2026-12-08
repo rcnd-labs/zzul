@@ -149,16 +149,32 @@ func (s *Service) CreateGroup(ctx context.Context, siteID, groupID, name string,
 	return g, err
 }
 
+// GroupSummary 는 업무 그룹과 그 링크 수이다.
+type GroupSummary struct {
+	model.Group
+	Links int
+}
+
 // ListGroups 는 사이트의 업무 그룹을 돌려준다.
-func (s *Service) ListGroups(ctx context.Context, siteID string) (groups []model.Group, err error) {
+func (s *Service) ListGroups(ctx context.Context, siteID string) (out []GroupSummary, err error) {
 	err = s.repo.Read(ctx, func(ctx context.Context, r store.Reader) error {
 		if _, err := r.GetSite(ctx, siteID); err != nil {
 			return err
 		}
-		groups, err = r.SelectGroups(ctx, siteID)
-		return err
+		groups, err := r.SelectGroups(ctx, siteID)
+		if err != nil {
+			return err
+		}
+		counts, err := r.CountLinks(ctx, siteID)
+		if err != nil {
+			return err
+		}
+		for _, g := range groups {
+			out = append(out, GroupSummary{Group: g, Links: counts[g.GroupID]})
+		}
+		return nil
 	})
-	return groups, err
+	return out, err
 }
 
 // UpdateGroup 은 nil 이 아닌 항목을 바꾼다. 유효 기간 변경은 이미 만든 링크에 적용하지 않는다.

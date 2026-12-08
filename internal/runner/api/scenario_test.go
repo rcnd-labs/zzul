@@ -63,7 +63,7 @@ func TestRegisterCreateResolve(t *testing.T) {
 	r := New()
 	err = r.open(t.Context(), &config.APIConfig{
 		AppID: "t", Listen: "127.0.0.1:0", StorePath: filepath.Join(t.TempDir(), "z.db"),
-		RandomLength: 7, Reserved: config.DefaultReserved(), MinTTL: 5 * time.Minute,
+		RandomLength: 7, Reserved: config.DefaultReserved(), MinTTL: 5 * time.Minute, FlushInterval: time.Minute,
 		SessionTTL: time.Hour, SessionKey: strings.Repeat("k", 32), Accounts: map[string]string{"admin": hash},
 	})
 	if err != nil {

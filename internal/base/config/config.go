@@ -30,6 +30,7 @@ const (
 	KeySessionKey      = "admin.session_key"
 	KeyAccounts        = "admin.accounts"
 	EnvAdminSessionKey = "ZZUL_ADMIN_SESSION_KEY"
+	KeyFlushInterval   = "click.flush_interval"
 
 	KeyAPIURL             = "api.url"
 	KeyAPIKey             = "api.key"
@@ -53,6 +54,8 @@ const (
 
 	DefaultMinTTL     = 5 * time.Minute
 	DefaultSessionTTL = 12 * time.Hour
+
+	DefaultFlushInterval = time.Minute
 
 	DefaultSyncInterval = time.Second
 	DefaultLagWarn      = time.Minute
@@ -78,6 +81,8 @@ type APIConfig struct {
 	RandomLength int
 	Reserved     []string
 	MinTTL       time.Duration
+
+	FlushInterval time.Duration // 모아 둔 값(키 사용 시각)을 저장하는 간격
 
 	SessionTTL time.Duration
 	SessionKey string
@@ -151,6 +156,9 @@ func read(base *apps.BaseAppConf) (*APIConfig, error) {
 		}
 		c.Accounts[id] = hash
 	}
+	if c.FlushInterval, err = duration(KeyFlushInterval, DefaultFlushInterval); err != nil {
+		return c, err
+	}
 	return c, nil
 }
 
@@ -183,6 +191,9 @@ func (c *APIConfig) Validate() error {
 	}
 	if c.MinTTL < time.Second {
 		return fmt.Errorf("config: %s must be 1s or longer", KeyMinTTL)
+	}
+	if c.FlushInterval < time.Second {
+		return fmt.Errorf("config: %s must be 1s or longer", KeyFlushInterval)
 	}
 	if len(c.Accounts) > 0 {
 		if len(c.SessionKey) < minSessionKeyLength {

@@ -10,6 +10,7 @@ import (
 	"github.com/gtcheols/rcnd-common/clocks"
 	"github.com/gtcheols/rcnd-common/logs"
 
+	"github.com/gtcheols/rcnd-zzul/frontend"
 	"github.com/gtcheols/rcnd-zzul/internal/base/config"
 	"github.com/gtcheols/rcnd-zzul/internal/repository"
 	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"
@@ -33,6 +34,7 @@ type Runner struct {
 	unlock func() error
 	repo   *repository.Repository
 	srv    *httpx.Server
+	keys   *auth.Keys
 }
 
 // New 는 비어 있는 Runner 를 만든다.
@@ -113,12 +115,28 @@ func (r *Runner) reportStatus(ctx context.Context, clk clocks.Clock) {
 	}
 }
 
+// flushUsage 는 모은 키 사용 시각을 주기마다 저장한다.
+func (r *Runner) flushUsage(ctx context.Context, clk clocks.Clock) {
+	keys := r.keys
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-clk.After(r.conf.FlushInterval):
+		}
+		if err := keys.Flush(ctx); err != nil {
+			logs.ErrorContext(ctx, "key usage flush failed", "error", err.Error())
+		}
+	}
+}
+
 // Run 은 HTTP 서버를 시작한다.
 func (r *Runner) Run(ctx context.Context) error {
 	if len(r.conf.Accounts) == 0 {
 		logs.WarnContext(ctx, "no admin account is configured, admin API cannot be used")
 	}
 	clk := clocks.SystemClock()
+	r.keys = auth.NewKeys(r.repo, clk)
 	h := serverapi.New(serverapi.Deps{
 		Clock:  clk,
 		Health: r.repo.Ping,
@@ -126,7 +144,8 @@ func (r *Runner) Run(ctx context.Context) error {
 			RandomLength: r.conf.RandomLength, Reserved: r.conf.Reserved, MinTTL: r.conf.MinTTL,
 		}),
 		Admin:    admin.New(r.repo, clk, r.conf.MinTTL),
-		Keys:     auth.NewKeys(r.repo),
+		Keys:     r.keys,
+		Web:      frontend.Web(),
 		Sessions: auth.NewSessions(clk, r.conf.Accounts, []byte(r.conf.SessionKey), r.conf.SessionTTL),
 	})
 	srv, err := httpx.Start(ctx, r.conf.Listen, h, func() { apps.Stop(apps.ExitCodeFail) })
@@ -135,6 +154,7 @@ func (r *Runner) Run(ctx context.Context) error {
 	}
 	r.srv = srv
 	go r.reportStatus(ctx, clk)
+	go r.flushUsage(ctx, clk)
 	return nil
 }
 
@@ -144,6 +164,12 @@ func (r *Runner) Finalize(ctx context.Context) {
 		if err := r.srv.Shutdown(ctx); err != nil {
 			logs.ErrorContext(ctx, "http server shutdown failed", "error", err.Error())
 		}
+	}
+	if r.keys != nil {
+		if err := r.keys.Flush(ctx); err != nil {
+			logs.ErrorContext(ctx, "key usage flush failed", "error", err.Error())
+		}
+		r.keys = nil
 	}
 	if r.repo != nil {
 		if err := r.repo.Close(ctx); err != nil {

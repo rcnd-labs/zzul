@@ -132,3 +132,10 @@ ZZUL_API_KEY=<resolve 키> make run-web        # config/web.yaml, 127.0.0.1:8090
 | `rate_limit.not_found_per_minute` | `30` | IP 별. `0` 이면 제한하지 않음 |
 
 프록시와 서비스 등록 예시는 `packaging/` 에 있다.
+
+## 관리자 화면
+
+`make build` 는 화면(`frontend/`, Vue 3 + Vuetify)을 빌드해 `zzul-api` 에 담는다. Node.js 가 필요하다. 관리자 계정을 설정하고 API 서버를 띄운 뒤 `http://localhost:8080/admin/` 을 연다.
+
+- 세션 쿠키는 `Secure` 이다. `localhost` 가 아닌 주소에서는 HTTPS 프록시 뒤에서만 로그인할 수 있다.
+- 화면을 고칠 때는 API 서버를 8080 에 띄우고 `cd frontend && npm run dev` 를 실행해 `http://localhost:5173/admin/` 을 연다.
