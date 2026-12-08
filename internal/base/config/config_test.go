@@ -10,7 +10,7 @@ import (
 
 func TestValidate(t *testing.T) {
 	base := apps.BaseAppConf{AppID: "a"}
-	ok := APIConfig{BaseAppConf: base, Listen: "127.0.0.1:0", StorePath: "x.db", RandomLength: 7, MinTTL: time.Minute}
+	ok := APIConfig{BaseAppConf: base, Listen: "127.0.0.1:0", StorePath: "x.db", RandomLength: 7, MinTTL: time.Minute, FlushInterval: time.Minute}
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}

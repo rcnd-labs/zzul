@@ -102,3 +102,6 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.62.0 // indirect
 )
+
+// 화면 의존성 안의 Go 파일을 ./... 에서 뺀다.
+ignore ./frontend/node_modules

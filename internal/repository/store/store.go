@@ -24,6 +24,8 @@ type Reader interface {
 	GetKey(ctx context.Context, keyID string) (model.APIKey, error)
 	GetKeyByHash(ctx context.Context, hash []byte) (model.APIKey, error)
 	SelectKeys(ctx context.Context) ([]model.APIKey, error)
+	// CountLinks 는 사이트의 업무 그룹별 링크 수이다. 링크가 없는 그룹은 없다.
+	CountLinks(ctx context.Context, siteID string) (map[string]int, error)
 }
 
 // Tx 는 트랜잭션 안의 읽기와 쓰기이다.
@@ -43,6 +45,8 @@ type Tx interface {
 	// UpdateLink 는 목적지, 상태, 변경 시각을 바꾼다.
 	UpdateLink(ctx context.Context, l model.Link) error
 	InsertHistory(ctx context.Context, h model.History) error
+	// TouchKey 는 키의 마지막 사용 시각을 뒤로만 바꾼다.
+	TouchKey(ctx context.Context, keyID string, at time.Time) error
 }
 
 // Store 는 repository 와 runner 만 다룬다.

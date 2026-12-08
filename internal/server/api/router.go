@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"time"
 
@@ -31,6 +32,7 @@ type Deps struct {
 	Admin    *admin.Service
 	Keys     *auth.Keys
 	Sessions *auth.Sessions
+	Web      fs.FS // 빌드한 관리자 화면. 없으면 화면을 제공하지 않는다
 }
 
 // New 는 API 서버의 핸들러를 만든다.
@@ -39,6 +41,7 @@ func New(d Deps) http.Handler {
 	e.HTTPErrorHandler = handleError
 	registerV1(e, d)
 	registerAdmin(e, d)
+	registerScreen(e, d.Web)
 	return e
 }
 

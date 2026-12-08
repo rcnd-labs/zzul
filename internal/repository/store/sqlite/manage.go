@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/gtcheols/rcnd-common/dbs"
 
@@ -121,4 +122,25 @@ func (q *queries) InsertHistory(ctx context.Context, h model.History) error {
 	return q.exec(ctx, "insert history", `INSERT INTO link_history (link_id, action, old_value, new_value, actor, changed_at)
 VALUES (:id, :action, :old, :new, :actor, :at)`, dbs.P{"id": h.LinkID, "action": string(h.Action),
 		"old": h.OldValue, "new": h.NewValue, "actor": h.Actor, "at": unix(h.ChangedAt)})
+}
+
+func (q *queries) CountLinks(ctx context.Context, siteID string) (map[string]int, error) {
+	rows, err := dbs.Select[struct {
+		GroupID string `db:"group_id"`
+		N       int    `db:"n"`
+	}](ctx, q.db, `SELECT group_id, COUNT(*) AS n FROM link WHERE site_id = :id GROUP BY group_id`, dbs.P{"id": siteID})
+	if err != nil {
+		return nil, fmt.Errorf("sqlite: count links: %w", err)
+	}
+	out := make(map[string]int, len(rows))
+	for _, r := range rows {
+		out[r.GroupID] = r.N
+	}
+	return out, nil
+}
+
+func (q *queries) TouchKey(ctx context.Context, keyID string, at time.Time) error {
+	return q.exec(ctx, "touch key",
+		`UPDATE api_key SET last_used_at = :at WHERE key_id = :id AND COALESCE(last_used_at, 0) < :at`,
+		dbs.P{"id": keyID, "at": unix(at)})
 }
