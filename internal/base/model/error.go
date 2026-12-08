@@ -12,6 +12,22 @@ const (
 	CodeInvalidCode      ErrorCode = "INVALID_CODE"
 	CodeStoreUnavailable ErrorCode = "STORE_UNAVAILABLE"
 	CodeInternal         ErrorCode = "INTERNAL_ERROR"
+
+	CodeBadRequest       ErrorCode = "BAD_REQUEST"
+	CodeInvalidTargetURL ErrorCode = "INVALID_TARGET_URL"
+	CodeTTLOutOfRange    ErrorCode = "TTL_OUT_OF_RANGE"
+	CodeAPIKeyInvalid    ErrorCode = "API_KEY_INVALID"
+	CodePermissionDenied ErrorCode = "PERMISSION_DENIED"
+	CodeGroupDisabled    ErrorCode = "GROUP_DISABLED"
+	CodeLinkExpired      ErrorCode = "LINK_EXPIRED"
+	CodeLinkDisabled     ErrorCode = "LINK_DISABLED"
+	CodeRateLimited      ErrorCode = "RATE_LIMITED"
+
+	// 관리 API 에서만 쓴다.
+	CodeLoginRequired ErrorCode = "LOGIN_REQUIRED"
+	CodeLoginFailed   ErrorCode = "LOGIN_FAILED"
+	CodeNotFound      ErrorCode = "NOT_FOUND"
+	CodeAlreadyExists ErrorCode = "ALREADY_EXISTS"
 )
 
 // Error 는 코드를 가진 오류이다. Message 는 응답에 담을 수 있는 문구이며 원인(cause)은 로그에만 남긴다.
@@ -47,4 +63,6 @@ var (
 	ErrLinkNotFound    = NewError(CodeLinkNotFound, "link not found", nil)
 	ErrCodeAlreadyUsed = NewError(CodeCodeAlreadyUsed, "code is already used", nil)
 	ErrInvalidCode     = NewError(CodeInvalidCode, "invalid code", nil)
+	ErrNotFound        = NewError(CodeNotFound, "not found", nil)
+	ErrAlreadyExists   = NewError(CodeAlreadyExists, "already exists", nil)
 )

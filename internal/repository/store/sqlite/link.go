@@ -83,6 +83,9 @@ VALUES (:site_id, :name, :base_url, :host, :domains, :status, :created_at)`, dbs
 		"site_id": s.SiteID, "name": s.Name, "base_url": s.BaseURL, "host": s.Host,
 		"domains": string(b), "status": string(s.Status), "created_at": unix(s.CreatedAt),
 	})
+	if duplicated(err) {
+		return model.ErrAlreadyExists
+	}
 	if err != nil {
 		return fmt.Errorf("sqlite: insert site: %w", err)
 	}
@@ -96,6 +99,9 @@ VALUES (:site_id, :group_id, :name, :ttl, :status, :created_at)`, dbs.P{
 		"site_id": g.SiteID, "group_id": g.GroupID, "name": g.Name, "ttl": int64(g.LinkTTL / time.Second),
 		"status": string(g.Status), "created_at": unix(g.CreatedAt),
 	})
+	if duplicated(err) {
+		return model.ErrAlreadyExists
+	}
 	if err != nil {
 		return fmt.Errorf("sqlite: insert group: %w", err)
 	}
