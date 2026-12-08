@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, errorText } from '../api/client'
-import { dateTime, durationSeconds, joinTtl, safeRedirect, splitTtl, ttlText } from './format'
+import { actorText, bytes, dateTime, durationSeconds, joinTtl, safeRedirect, splitTtl, ttlText } from './format'
 
 describe('ttl', () => {
   it('서버 표기를 읽고 큰 단위로 보인다', () => {
@@ -24,6 +24,13 @@ describe('format', () => {
   it('바깥 주소로 돌려보내지 않는다', () => {
     expect(safeRedirect('/keys')).toBe('/keys')
     for (const bad of ['//evil.test', 'https://evil.test', '/login', undefined]) expect(safeRedirect(bad)).toBe('/')
+  })
+  it('크기와 이력의 주체', () => {
+    expect(bytes(512)).toBe('512B')
+    expect(bytes(42 * 1024 * 1024)).toBe('42MB')
+    expect(actorText('admin:root', () => undefined)).toBe('root')
+    expect(actorText('key:K1', (id) => (id === 'K1' ? 'writer' : undefined))).toBe('API: writer')
+    expect(actorText('key:K2', () => undefined)).toBe('API: K2')
   })
   it('오류 문구', () => {
     expect(errorText(new ApiError('LOGIN_FAILED', 401))).toContain('맞지 않습니다')

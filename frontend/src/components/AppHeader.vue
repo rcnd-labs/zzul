@@ -24,7 +24,9 @@ async function logout() {
     <RouterLink to="/" class="d-flex align-center text-title-large font-weight-bold text-decoration-none mx-4" style="color: inherit">
       <v-icon :icon="mdiLinkVariant" class="mr-2" />zzul
     </RouterLink>
-    <v-tabs slider-color="header-line" height="64" class="ml-2">
+    <!-- 대시보드에서는 어느 메뉴도 선택하지 않는다. -->
+    <v-tabs :mandatory="false" slider-color="header-line" height="64" class="ml-2">
+      <v-tab to="/links">링크</v-tab>
       <v-tab to="/sites">사이트</v-tab>
       <v-tab to="/keys">API 키</v-tab>
     </v-tabs>

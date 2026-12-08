@@ -155,8 +155,8 @@ type GroupSummary struct {
 	Links int
 }
 
-// ListGroups 는 사이트의 업무 그룹을 돌려준다.
-func (s *Service) ListGroups(ctx context.Context, siteID string) (out []GroupSummary, err error) {
+// ListGroups 는 사이트의 업무 그룹을 돌려준다. withCounts 가 아니면 Links 는 0 이다.
+func (s *Service) ListGroups(ctx context.Context, siteID string, withCounts bool) (out []GroupSummary, err error) {
 	err = s.repo.Read(ctx, func(ctx context.Context, r store.Reader) error {
 		if _, err := r.GetSite(ctx, siteID); err != nil {
 			return err
@@ -165,9 +165,11 @@ func (s *Service) ListGroups(ctx context.Context, siteID string) (out []GroupSum
 		if err != nil {
 			return err
 		}
-		counts, err := r.CountLinks(ctx, siteID)
-		if err != nil {
-			return err
+		var counts map[string]int
+		if withCounts {
+			if counts, err = r.CountLinks(ctx, siteID); err != nil {
+				return err
+			}
 		}
 		for _, g := range groups {
 			out = append(out, GroupSummary{Group: g, Links: counts[g.GroupID]})

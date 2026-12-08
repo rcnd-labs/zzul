@@ -20,6 +20,7 @@ import (
 	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
 	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
 	"github.com/gtcheols/rcnd-zzul/internal/service/link"
+	"github.com/gtcheols/rcnd-zzul/internal/service/status"
 )
 
 const maxBodyBytes = 64 << 10
@@ -32,6 +33,7 @@ type Deps struct {
 	Admin    *admin.Service
 	Keys     *auth.Keys
 	Sessions *auth.Sessions
+	Status   *status.Service
 	Web      fs.FS // 빌드한 관리자 화면. 없으면 화면을 제공하지 않는다
 }
 
@@ -39,6 +41,7 @@ type Deps struct {
 func New(d Deps) http.Handler {
 	e := httpx.New(d.Clock, d.Health)
 	e.HTTPErrorHandler = handleError
+	e.Use(measure(d))
 	registerV1(e, d)
 	registerAdmin(e, d)
 	registerScreen(e, d.Web)
