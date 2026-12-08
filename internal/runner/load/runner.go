@@ -109,12 +109,8 @@ func seed(ctx context.Context) (err error) {
 		n := min(seedBatch, count-done)
 		if err := repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
 			for i := range n {
-				c := code.Random(code.DefaultRandomLength)
-				if err := tx.InsertLink(ctx, model.Link{
-					LinkID: newID(), SiteID: site.SiteID, GroupID: groupID, Code: c, CodeType: model.CodeTypeRandom,
-					TargetURL: "https://example.com/events/1234?u=" + c, Status: model.StatusActive,
-					ExpiresAt: now.Add(720 * time.Hour), CreatedAt: now, CreatedBy: "load", UpdatedAt: now,
-				}); err != nil {
+				c, err := insertRandom(ctx, tx, site.SiteID, now)
+				if err != nil {
 					return err
 				}
 				if (done+i)%sampleEvery == 0 {
@@ -131,6 +127,21 @@ func seed(ctx context.Context) (err error) {
 		}
 	}
 	return nil
+}
+
+// insertRandom 은 임의 코드의 링크 하나를 넣는다. 많이 만들면 코드가 겹칠 수 있어 다시 만든다.
+func insertRandom(ctx context.Context, tx store.Tx, siteID string, now time.Time) (string, error) {
+	for {
+		c := code.Random(code.DefaultRandomLength)
+		err := tx.InsertLink(ctx, model.Link{
+			LinkID: newID(), SiteID: siteID, GroupID: groupID, Code: c, CodeType: model.CodeTypeRandom,
+			TargetURL: "https://example.com/events/1234?u=" + c, Status: model.StatusActive,
+			ExpiresAt: now.Add(720 * time.Hour), CreatedAt: now, CreatedBy: "load", UpdatedAt: now,
+		})
+		if !errors.Is(err, model.ErrCodeAlreadyUsed) {
+			return c, err
+		}
+	}
 }
 
 func readInput(path string) (key string, urls []string, err error) {
