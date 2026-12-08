@@ -1,0 +1,4 @@
+# 웹 서버의 로컬 실행 설정. 비밀값을 넣지 않는다.
+app_id: zzul-web-local
+server:
+  listen: "127.0.0.1:8090"
