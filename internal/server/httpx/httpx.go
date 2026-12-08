@@ -52,7 +52,7 @@ func observe(clk clocks.Clock) echo.MiddlewareFunc {
 				}
 				_, status := echo.ResolveResponseStatus(c.Response(), err)
 				logs.InfoContext(ctx, "access", "method", r.Method, "path", r.URL.Path,
-					"status", status, "ms", clk.Now().Sub(start).Milliseconds())
+					"status", status, "ms", float64(clk.Now().Sub(start).Microseconds())/1000)
 			}()
 			return next(c)
 		}

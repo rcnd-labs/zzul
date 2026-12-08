@@ -1,4 +1,5 @@
-package api
+// Package lock 은 DB 파일을 한 프로세스만 쓰게 하는 잠금 파일이다.
+package lock
 
 import (
 	"errors"
@@ -8,9 +9,9 @@ import (
 	"syscall"
 )
 
-// lockFile 은 path 를 독점으로 잠근다. 이미 잠겨 있으면 오류이다. 프로세스가 끝나면 잠금은 풀린다.
+// File 은 path 를 독점으로 잠근다. 이미 잠겨 있으면 오류이다. 프로세스가 끝나면 잠금은 풀린다.
 // (같은 DB 와 복제본에 두 프로세스가 쓰는 것을 막는다)
-func lockFile(path string) (unlock func() error, err error) {
+func File(path string) (unlock func() error, err error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return nil, fmt.Errorf("lock: %w", err)
 	}
@@ -21,7 +22,7 @@ func lockFile(path string) (unlock func() error, err error) {
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		_ = f.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
-			return nil, fmt.Errorf("lock: another zzul-api is using %s", path)
+			return nil, fmt.Errorf("lock: another process is using %s", path)
 		}
 		return nil, fmt.Errorf("lock: %w", err)
 	}

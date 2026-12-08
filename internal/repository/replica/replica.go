@@ -15,6 +15,8 @@ type Replicator interface {
 	Restore(ctx context.Context, dbPath string, at time.Time) (restored bool, err error)
 	// Start 는 백그라운드 복제를 시작한다.
 	Start(ctx context.Context, dbPath string) error
+	// Discard 는 dbPath 의 DB 파일을 바꿔 놓기 전에 복제 도구의 로컬 상태를 지운다.
+	Discard(dbPath string) error
 	Status() model.ReplicaStatus
 	// Close 는 마지막 복제를 하고 끝낸다.
 	Close(ctx context.Context) error

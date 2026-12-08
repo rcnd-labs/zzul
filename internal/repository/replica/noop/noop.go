@@ -18,3 +18,4 @@ func (Replicator) Restore(context.Context, string, time.Time) (bool, error) { re
 func (Replicator) Start(context.Context, string) error                      { return nil }
 func (Replicator) Status() model.ReplicaStatus                              { return model.ReplicaStatus{} }
 func (Replicator) Close(context.Context) error                              { return nil }
+func (Replicator) Discard(string) error                                     { return nil }

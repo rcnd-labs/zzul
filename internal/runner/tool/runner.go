@@ -18,9 +18,15 @@ import (
 
 // Options 는 zzul-tool 의 실행 옵션이다.
 func Options() []apps.AppOption {
+	r := &restorer{}
 	return []apps.AppOption{
 		apps.WithConfigRequired(false),
 		apps.WithCommand("hash-password", "관리자 비밀번호의 해시를 만든다 (비밀번호는 표준 입력)", hashPassword),
+		apps.WithCustFlag(apps.FlagTypeString, "configName", "api", "API 서버의 설정파일 이름", "config_name"),
+		apps.WithCommand("restore", "서버를 멈춘 상태에서 복제본으로 DB 를 되돌린다", r.run,
+			apps.WithCmdFlag(apps.FlagTypeString, "at", "", "되돌릴 시점 (RFC 3339, 비우면 최신)", "restore_at"),
+			apps.WithCmdPreparer(r.prepare),
+		),
 	}
 }
 
