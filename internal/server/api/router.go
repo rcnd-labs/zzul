@@ -56,6 +56,7 @@ var statuses = map[model.ErrorCode]int{
 	model.CodeCodeAlreadyUsed:  http.StatusConflict,
 	model.CodeAlreadyExists:    http.StatusConflict,
 	model.CodeGroupDisabled:    http.StatusConflict,
+	model.CodeTargetImmutable:  http.StatusConflict,
 	model.CodeLinkExpired:      http.StatusGone,
 	model.CodeLinkDisabled:     http.StatusGone,
 	model.CodeRateLimited:      http.StatusTooManyRequests,

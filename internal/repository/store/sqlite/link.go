@@ -34,6 +34,15 @@ type linkRow struct {
 	UpdatedAt int64  `db:"updated_at"`
 }
 
+func (r linkRow) model() model.Link {
+	return model.Link{
+		LinkID: r.LinkID, SiteID: r.SiteID, GroupID: r.GroupID, Code: r.Code,
+		CodeType: model.CodeType(r.CodeType), TargetURL: r.TargetURL, Status: model.Status(r.Status),
+		ExpiresAt: fromUnix(r.ExpiresAt), CreatedAt: fromUnix(r.CreatedAt), CreatedBy: r.CreatedBy,
+		UpdatedAt: fromUnix(r.UpdatedAt),
+	}
+}
+
 func unix(t time.Time) int64 {
 	if t.IsZero() {
 		return 0
@@ -60,12 +69,7 @@ SELECT l.link_id, l.site_id, l.group_id, l.code, l.code_type, l.target_url, l.st
 	if err != nil {
 		return model.Link{}, fmt.Errorf("sqlite: get link: %w", err)
 	}
-	return model.Link{
-		LinkID: r.LinkID, SiteID: r.SiteID, GroupID: r.GroupID, Code: r.Code,
-		CodeType: model.CodeType(r.CodeType), TargetURL: r.TargetURL, Status: model.Status(r.Status),
-		ExpiresAt: fromUnix(r.ExpiresAt), CreatedAt: fromUnix(r.CreatedAt), CreatedBy: r.CreatedBy,
-		UpdatedAt: fromUnix(r.UpdatedAt),
-	}, nil
+	return r.model(), nil
 }
 
 func (q *queries) InsertSite(ctx context.Context, s model.Site) error {

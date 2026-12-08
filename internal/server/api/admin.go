@@ -10,9 +10,13 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/gtcheols/rcnd-zzul/internal/service/link"
 )
 
-const sessionCookie = "zzul_session"
+const (
+	sessionCookie = "zzul_session"
+	accountKey    = "account" // 요청 컨텍스트의 관리자 계정
+)
 
 type siteBody struct {
 	SiteID    string       `json:"site_id"`
@@ -111,9 +115,26 @@ func registerAdmin(e *echo.Echo, d Deps) {
 			if r := c.Request(); r.Method != http.MethodGet {
 				logs.InfoContext(r.Context(), "admin change", "account", id, "method", r.Method, "path", r.URL.Path)
 			}
+			c.Set(accountKey, id)
 			return fn(c)
 		})
 	}
+
+	// admin 은 로그인한 관리자를 Caller 로 넘긴다. 관리자는 모든 사이트를 본다.
+	registerLinks(g.GET, g.POST, g.PUT, "/links", d, func(fn func(*echo.Context, link.Caller) error) echo.HandlerFunc {
+		return private(func(c *echo.Context) error {
+			account, _ := c.Get(accountKey).(string)
+			return fn(c, link.AdminCaller(account, ""))
+		})
+	})
+	g.POST("/links", private(func(c *echo.Context) error {
+		var req createLinkRequest
+		if err := decode(c, &req); err != nil {
+			return err
+		}
+		account, _ := c.Get(accountKey).(string)
+		return createLink(c, d, link.AdminCaller(account, req.SiteID), req)
+	}))
 
 	g.POST("/login", public(func(c *echo.Context) error {
 		var req struct {

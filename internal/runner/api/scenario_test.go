@@ -131,6 +131,34 @@ func TestRegisterCreateResolve(t *testing.T) {
 	c.call("GET", resolveURL("https://other.example.com/summer-sale"), "", resolve, "", 404)
 	c.call("GET", "/v1/nothing", "", resolve, "", 404)
 
+	// 링크 관리 : 외부 API 와 관리 API
+	one := "/v1/links/" + alias["link_id"].(string)
+	c.call("GET", one, "", resolve, "", 403)
+	c.call("PUT", one+"/target", `{"target_url":"https://example.com/p2"}`, write, "", 200)
+	c.call("PUT", "/v1/links/"+made["link_id"].(string)+"/target", `{"target_url":"https://example.com"}`, write, "", 409)
+	if got := c.call("POST", one+"/disable", "", write, "", 200); got["status"] != "disabled" || len(got["history"].([]any)) != 2 {
+		t.Fatalf("disable: %v", got)
+	}
+	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 410)
+	c.call("POST", one+"/enable", "", write, "", 200)
+	if got := c.call("GET", "/v1/links?limit=1", "", write, "", 200); len(got["items"].([]any)) != 1 || got["next_cursor"] == nil {
+		t.Fatalf("list: %v", got)
+	}
+	c.call("GET", "/v1/links?limit=0", "", write, "", 400)
+	c.call("GET", "/v1/links/none", "", write, "", 404)
+
+	adminOne := "/admin/api/links/" + alias["link_id"].(string)
+	c.call("POST", adminOne+"/disable", "", "", "https://evil.test", 403)
+	got := c.call("POST", adminOne+"/disable", "", "", "", 200)
+	if actor := got["history"].([]any)[0].(map[string]any)["actor"]; actor != "admin:admin" {
+		t.Fatalf("actor: %v", actor)
+	}
+	c.call("PUT", adminOne+"/target", `{"target_url":"https://example.com/p3"}`, "", "", 200)
+	c.call("POST", adminOne+"/enable", "", "", "", 200)
+	c.call("GET", "/admin/api/links?q=summer&site_id="+siteID, "", "", "", 200)
+	c.call("POST", "/admin/api/links", `{"site_id":"`+siteID+`","group_id":"notice","target_url":"https://example.com/by-admin"}`, "", "", 201)
+	c.call("POST", "/admin/api/links", `{"group_id":"notice","target_url":"https://example.com"}`, "", "", 400)
+
 	c.call("PATCH", groups+"/notice", `{"status":"disabled"}`, "", "", 200)
 	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 410)
 	c.call("POST", "/v1/links", create, write, "", 409)
@@ -139,6 +167,7 @@ func TestRegisterCreateResolve(t *testing.T) {
 	c.call("POST", "/v1/links", create, write, "", 401)
 	c.call("POST", "/admin/api/logout", "", "", "", 204)
 	c.call("GET", "/admin/api/keys", "", "", "", 401)
+	c.call("GET", "/admin/api/links", "", "", "", 401)
 }
 
 type plain struct{}
