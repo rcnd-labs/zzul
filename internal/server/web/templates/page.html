@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Title}}</title>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--sub:#59636e;--icon:#8c959f;--line:#d0d7de;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e6edf3;--sub:#9198a1;--icon:#7d8590;--line:#3d444d}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+svg{width:56px;height:56px;stroke:var(--icon);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:20px;line-height:1.4;margin:20px 0 8px}
+p{font-size:15px;line-height:1.6;margin:0;color:var(--sub)}
+a{margin-top:28px;border:1px solid var(--line);border-radius:8px;padding:12px 32px;font-size:15px;color:var(--fg);text-decoration:none}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 24 24" aria-hidden="true">{{.Icon}}</svg>
+<h1>{{.Title}}</h1>
+<p>{{.Text}}</p>
+{{if .Retry}}<a href="">다시 시도</a>{{end}}
+</body>
+</html>
