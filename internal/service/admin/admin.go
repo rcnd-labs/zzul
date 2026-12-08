@@ -3,7 +3,6 @@ package admin
 
 import (
 	"context"
-	"errors"
 	"regexp"
 	"strings"
 	"time"
@@ -74,18 +73,6 @@ func parseBaseURL(s string) (base, host string, err error) {
 	return u.Scheme + "://" + host, host, nil
 }
 
-// claimHost 는 siteID 가 host 를 쓸 수 있는지 확인한다. 다른 사이트가 예전에 쓴 호스트는 쓸 수 없다.
-func claimHost(ctx context.Context, r store.Reader, host, siteID string) error {
-	owner, err := r.GetFormerHostOwner(ctx, host)
-	if errors.Is(err, model.ErrNotFound) {
-		return nil
-	}
-	if err == nil && owner != siteID {
-		return model.NewError(model.CodeAlreadyExists, "base_url was used by another site", nil)
-	}
-	return err
-}
-
 // CreateSite 는 사이트를 등록한다.
 func (s *Service) CreateSite(ctx context.Context, name, baseURL string) (model.Site, error) {
 	if err := checkName(name); err != nil {
@@ -97,12 +84,7 @@ func (s *Service) CreateSite(ctx context.Context, name, baseURL string) (model.S
 	}
 	site := model.Site{SiteID: s.newID(), Name: name, BaseURL: base, Host: host,
 		Status: model.StatusActive, CreatedAt: s.now()}
-	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
-		if err := claimHost(ctx, tx, host, site.SiteID); err != nil {
-			return err
-		}
-		return tx.InsertSite(ctx, site)
-	})
+	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error { return tx.InsertSite(ctx, site) })
 	return site, err
 }
 
@@ -135,25 +117,12 @@ func (s *Service) UpdateSite(ctx context.Context, siteID string,
 			}
 			site.Status = *status
 		}
-		old := site.Host
 		if baseURL != nil {
 			if site.BaseURL, site.Host, err = parseBaseURL(*baseURL); err != nil {
 				return err
 			}
-			if err := claimHost(ctx, tx, site.Host, siteID); err != nil {
-				return err
-			}
 		}
-		if err := tx.UpdateSite(ctx, site); err != nil {
-			return err
-		}
-		if site.Host == old {
-			return nil
-		}
-		if err := tx.DeleteFormerHost(ctx, site.Host); err != nil {
-			return err
-		}
-		return tx.SetFormerHost(ctx, old, siteID)
+		return tx.UpdateSite(ctx, site)
 	})
 	return site, err
 }

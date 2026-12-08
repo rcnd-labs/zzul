@@ -189,22 +189,6 @@ func (q *queries) UpdateSite(ctx context.Context, s model.Site) error {
 	return err
 }
 
-func (q *queries) GetFormerHostOwner(ctx context.Context, host string) (string, error) {
-	r, err := getOne[struct {
-		SiteID string `db:"site_id"`
-	}](ctx, q, `SELECT site_id FROM site_former_host WHERE host = :host`, dbs.P{"host": host})
-	return r.SiteID, err
-}
-
-func (q *queries) SetFormerHost(ctx context.Context, host, siteID string) error {
-	return q.exec(ctx, "set former host", `INSERT OR REPLACE INTO site_former_host (host, site_id) VALUES (:host, :id)`,
-		dbs.P{"host": host, "id": siteID})
-}
-
-func (q *queries) DeleteFormerHost(ctx context.Context, host string) error {
-	return q.exec(ctx, "delete former host", `DELETE FROM site_former_host WHERE host = :host`, dbs.P{"host": host})
-}
-
 func (q *queries) UpdateGroup(ctx context.Context, g model.Group) error {
 	return q.exec(ctx, "update group", `UPDATE site_group SET name = :name, link_ttl_sec = :ttl, status = :status
  WHERE site_id = :site AND group_id = :grp`, dbs.P{"site": g.SiteID, "grp": g.GroupID, "name": g.Name,
