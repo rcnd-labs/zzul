@@ -66,6 +66,14 @@ func registerV1(e *echo.Echo, d Deps) {
 		return createLink(c, d, who, req)
 	}))
 
+	e.POST("/v1/links/batch", withKey(func(c *echo.Context, key model.APIKey) error {
+		who, err := link.KeyCaller(key)
+		if err != nil {
+			return err
+		}
+		return createLinks(c, d, who)
+	}))
+
 	// withCaller 는 write 권한의 키를 Caller 로 바꿔 넘긴다.
 	registerLinks(e.GET, e.POST, e.PUT, "/v1/links", d, func(fn func(*echo.Context, link.Caller) error) echo.HandlerFunc {
 		return withKey(func(c *echo.Context, key model.APIKey) error {

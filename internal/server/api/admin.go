@@ -23,12 +23,14 @@ type siteBody struct {
 	SiteID    string       `json:"site_id"`
 	Name      string       `json:"name"`
 	BaseURL   string       `json:"base_url"`
+	Domains   []string     `json:"allowed_domains"`
 	Status    model.Status `json:"status"`
 	CreatedAt time.Time    `json:"created_at"`
 }
 
 func toSite(s model.Site) siteBody {
-	return siteBody{SiteID: s.SiteID, Name: s.Name, BaseURL: s.BaseURL, Status: s.Status, CreatedAt: s.CreatedAt}
+	return siteBody{SiteID: s.SiteID, Name: s.Name, BaseURL: s.BaseURL, Domains: append([]string{}, s.AllowedDomains...),
+		Status: s.Status, CreatedAt: s.CreatedAt}
 }
 
 type groupBody struct {
@@ -173,13 +175,14 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 	g.POST("/sites", private(func(c *echo.Context) error {
 		var req struct {
-			Name    string `json:"name"`
-			BaseURL string `json:"base_url"`
+			Name    string   `json:"name"`
+			BaseURL string   `json:"base_url"`
+			Domains []string `json:"allowed_domains"`
 		}
 		if err := decode(c, &req); err != nil {
 			return err
 		}
-		s, err := d.Admin.CreateSite(c.Request().Context(), req.Name, req.BaseURL)
+		s, err := d.Admin.CreateSite(c.Request().Context(), req.Name, req.BaseURL, req.Domains)
 		if err != nil {
 			return err
 		}
@@ -189,12 +192,13 @@ func registerAdmin(e *echo.Echo, d Deps) {
 		var req struct {
 			Name    *string       `json:"name"`
 			BaseURL *string       `json:"base_url"`
+			Domains *[]string     `json:"allowed_domains"`
 			Status  *model.Status `json:"status"`
 		}
 		if err := decode(c, &req); err != nil {
 			return err
 		}
-		s, err := d.Admin.UpdateSite(c.Request().Context(), c.Param("siteId"), req.Name, req.BaseURL, req.Status)
+		s, err := d.Admin.UpdateSite(c.Request().Context(), c.Param("siteId"), req.Name, req.BaseURL, req.Domains, req.Status)
 		if err != nil {
 			return err
 		}

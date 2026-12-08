@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -54,6 +55,61 @@ func createLink(c *echo.Context, d Deps, who link.Caller, req createLinkRequest)
 		return err
 	}
 	return c.JSON(http.StatusCreated, toLink(model.SiteLink{Link: l.Link, BaseURL: l.BaseURL}, d.Clock.Now()))
+}
+
+type batchRequest struct {
+	GroupID string `json:"group_id"`
+	Items   []struct {
+		TargetURL string  `json:"target_url"`
+		Code      *string `json:"code"`
+		TTL       *string `json:"ttl"`
+	} `json:"items"`
+}
+
+type itemError struct {
+	Code    model.ErrorCode `json:"code"`
+	Message string          `json:"message"`
+}
+
+// batchResult 는 link, error 중 하나만 가진다.
+type batchResult struct {
+	Link  *linkResponse `json:"link,omitempty"`
+	Error *itemError    `json:"error,omitempty"`
+}
+
+func createLinks(c *echo.Context, d Deps, who link.Caller) error {
+	var req batchRequest
+	if err := decodeLimit(c, &req, maxBatchBodyBytes); err != nil {
+		return err
+	}
+	if len(req.Items) == 0 || len(req.Items) > link.MaxBatch {
+		return model.NewError(model.CodeBadRequest, "items must have 1 to 1000 entries", nil)
+	}
+	reqs := make([]link.CreateRequest, len(req.Items))
+	for i, item := range req.Items {
+		reqs[i] = link.CreateRequest{TargetURL: item.TargetURL, Code: item.Code}
+		// 형식이 틀린 ttl 은 범위를 벗어난 값으로 바꾸지 않고 그 항목의 오류로 알린다.
+		ttl, err := parseDuration(item.TTL, "ttl")
+		if e, ok := errors.AsType[*model.Error](err); ok {
+			reqs[i].Invalid = e
+		}
+		reqs[i].TTL = ttl
+	}
+	created, err := d.Links.CreateBatch(c.Request().Context(), who, req.GroupID, reqs)
+	if err != nil {
+		return err
+	}
+	now := d.Clock.Now()
+	results := make([]batchResult, len(created))
+	for i, r := range created {
+		if r.Err != nil {
+			results[i].Error = &itemError{Code: r.Err.Code, Message: r.Err.Message}
+			continue
+		}
+		l := toLink(model.SiteLink{Link: r.Created.Link, BaseURL: r.Created.BaseURL}, now)
+		results[i].Link = &l
+	}
+	return c.JSON(http.StatusOK, map[string]any{"results": results})
 }
 
 type route = func(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo

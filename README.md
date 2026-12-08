@@ -2,6 +2,18 @@
 
 단축 URL 서버. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성한다.
 
+## 로컬에서 바로 띄우기
+
+```sh
+make dev
+```
+
+API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admin` / `zzul-dev-password` 이고, 처음 실행할 때 사이트·업무 그룹·예시 링크(`http://localhost:8090/hello`)·웹 서버용 키를 만든다. `Ctrl+C` 로 둘 다 끈다.
+
+- 데이터는 `.dev/` 에 남는다. 처음부터 다시 하려면 `make dev-reset`.
+- 포트 변경 : `make dev API_PORT=18080 WEB_PORT=18090` (사이트의 기준 주소가 첫 실행 때 정해지므로 `make dev-reset` 후 사용)
+- `127.0.0.1` 에서만 열리는 개발용 설정이다. 운영에 쓰지 않는다.
+
 ## 개발
 
 rcnd 워크스페이스(`go.work`) 안에서 빌드한다. `rcnd-common` 은 `go.mod` 에 두지 않는다.

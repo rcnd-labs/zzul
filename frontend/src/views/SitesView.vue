@@ -40,6 +40,9 @@ function saved() {
         <h2 class="text-title-large">{{ site.name }}</h2>
         <v-chip v-if="site.status === 'disabled'" size="small">중지</v-chip>
         <span class="text-body-small text-medium-emphasis">{{ site.base_url }}</span>
+        <span v-if="site.allowed_domains.length" class="text-body-small text-medium-emphasis">
+          · 허용 도메인 {{ site.allowed_domains.slice(0, 3).join(', ') }}<template v-if="site.allowed_domains.length > 3"> 외 {{ site.allowed_domains.length - 3 }}개</template>
+        </span>
         <v-spacer />
         <v-btn size="small" variant="outlined" color="primary" @click="editingSite = { site, links: links(groups) }">수정</v-btn>
         <v-btn size="small" variant="outlined" color="primary" @click="editingGroup = { siteId: site.site_id }">+ 업무 그룹</v-btn>

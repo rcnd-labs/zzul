@@ -28,7 +28,7 @@ const failed = ref<unknown>()
 const made = ref<Link>()
 
 const selected = computed(() => choices.find((c) => c.value === choice.value))
-const targetError = computed(() => (errorCode(failed.value) === 'INVALID_TARGET_URL' ? errorText(failed.value) : ''))
+const targetError = computed(() => (['INVALID_TARGET_URL', 'TARGET_DOMAIN_NOT_ALLOWED'].includes(errorCode(failed.value) ?? '') ? errorText(failed.value) : ''))
 const codeError = computed(() => {
   if (errorCode(failed.value) === 'CODE_ALREADY_USED') return '이미 쓰인 코드입니다'
   if (errorCode(failed.value) === 'INVALID_CODE') return '영문, 숫자, -, _ 로 2~128자. 예약어는 쓸 수 없습니다'

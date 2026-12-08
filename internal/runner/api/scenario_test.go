@@ -120,6 +120,28 @@ func TestRegisterCreateResolve(t *testing.T) {
 	}
 	c.call("POST", "/v1/links", `{"group_id":"notice","target_url":"https://example.com","code":"Admin"}`, write, "", 400)
 
+	batch := c.call("POST", "/v1/links/batch", `{"group_id":"notice","items":[{"target_url":"https://example.com/b1"},`+
+		`{"target_url":"https://example.com/b2","ttl":"soon"},{"target_url":"https://example.com/b3","code":"summer-sale"}]}`, write, "", 200)
+	results := batch["results"].([]any)
+	codeOf := func(i int) any { return results[i].(map[string]any)["error"].(map[string]any)["code"] }
+	if len(results) != 3 || results[0].(map[string]any)["link"] == nil || codeOf(1) != "BAD_REQUEST" || codeOf(2) != "CODE_ALREADY_USED" {
+		t.Fatalf("batch: %v", batch)
+	}
+	c.call("POST", "/v1/links/batch", `{"group_id":"notice","items":[]}`, write, "", 400)
+	c.call("POST", "/v1/links/batch", `{"group_id":"notice","items":[{"target_url":"https://example.com"}]}`, resolve, "", 403)
+	// 일괄 생성은 64KB 를 넘는 본문을 받는다.
+	long := `{"target_url":"https://example.com/` + strings.Repeat("a", 2000) + `"}`
+	c.call("POST", "/v1/links/batch", `{"group_id":"notice","items":[`+strings.Repeat(long+",", 99)+long+`]}`, write, "", 200)
+
+	patched := c.call("PATCH", "/admin/api/sites/"+siteID, `{"allowed_domains":["Example.com"]}`, "", "", 200)
+	if d := patched["allowed_domains"].([]any); len(d) != 1 || d[0] != "example.com" {
+		t.Fatalf("domains: %v", patched)
+	}
+	if got := c.call("POST", "/v1/links", `{"group_id":"notice","target_url":"https://evil.test"}`, write, "", 403); got["code"] != "TARGET_DOMAIN_NOT_ALLOWED" {
+		t.Fatalf("domain: %v", got)
+	}
+	c.call("PATCH", "/admin/api/sites/"+siteID, `{"allowed_domains":[]}`, "", "", 200)
+
 	resolveURL := func(short string) string { return "/v1/resolve?short_url=" + url.QueryEscape(short) }
 	for _, k := range []string{resolve, write} {
 		got := c.call("GET", resolveURL(made["short_url"].(string)), "", k, "", 200)
