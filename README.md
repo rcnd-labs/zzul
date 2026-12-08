@@ -70,7 +70,7 @@ curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.ex
 |---|---|---|
 | POST | `/login`, `/logout` | `id`, `password` |
 | GET, POST | `/sites` | `name`, `base_url` |
-| PATCH | `/sites/{siteId}` | `name`, `status` |
+| PATCH | `/sites/{siteId}` | `name`, `base_url`, `status`. 호스트를 바꾸면 배포한 단축 URL 이 열리지 않는다 |
 | GET, POST | `/sites/{siteId}/groups` | `group_id`, `name`, `link_ttl` |
 | PATCH | `/sites/{siteId}/groups/{groupId}` | `name`, `link_ttl`, `status` |
 | GET, POST | `/keys` | `name`, `permission`, `site_id`, `group_id` |
@@ -95,3 +95,19 @@ bin/zzul-load run --url http://127.0.0.1:8080 --in load.txt --op resolve --rate 
 ```
 
 `load.txt` 에는 시험용 API 키가 들어 있다.
+
+## 링크 관리 예
+
+위 예시의 `$KEY`, `$B` 를 이어서 쓴다.
+
+```sh
+curl -s -H "Authorization: Bearer $KEY" "$B/v1/links?q=summer" | jq .
+ID=$(curl -s -H "Authorization: Bearer $KEY" "$B/v1/links?q=summer-sale" | jq -r '.items[0].link_id')
+curl -H "Authorization: Bearer $KEY" -X PUT -d '{"target_url":"https://example.com/sale2"}' $B/v1/links/$ID/target
+curl -H "Authorization: Bearer $KEY" -X POST $B/v1/links/$ID/disable
+curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.example.com/summer-sale" $B/v1/resolve   # LINK_DISABLED
+curl -H "Authorization: Bearer $KEY" -X POST $B/v1/links/$ID/enable
+curl -s -H "Authorization: Bearer $KEY" $B/v1/links/$ID | jq .history
+```
+
+관리 API 는 같은 경로를 `/admin/api/links` 아래에서 세션 쿠키로 쓴다. 링크를 만들 때는 본문에 `site_id` 를 더한다.

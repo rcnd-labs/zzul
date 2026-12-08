@@ -12,6 +12,7 @@ import (
 )
 
 type createLinkRequest struct {
+	SiteID    string  `json:"site_id"` // 관리 API 에서만 쓴다
 	GroupID   string  `json:"group_id"`
 	TargetURL string  `json:"target_url"`
 	Code      *string `json:"code"`
@@ -20,12 +21,15 @@ type createLinkRequest struct {
 
 type linkResponse struct {
 	LinkID    string         `json:"link_id"`
+	SiteID    string         `json:"site_id"`
+	GroupID   string         `json:"group_id"`
 	Code      string         `json:"code"`
 	ShortURL  string         `json:"short_url"`
 	CodeType  model.CodeType `json:"code_type"`
 	Status    model.Status   `json:"status"`
 	TargetURL string         `json:"target_url"`
 	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
 	ExpiresAt *time.Time     `json:"expires_at"`
 }
 
@@ -55,20 +59,23 @@ func registerV1(e *echo.Echo, d Deps) {
 		if err := decode(c, &req); err != nil {
 			return err
 		}
-		ttl, err := parseDuration(req.TTL, "ttl")
+		who, err := link.KeyCaller(key)
 		if err != nil {
 			return err
 		}
-		l, err := d.Links.Create(c.Request().Context(), key,
-			link.CreateRequest{GroupID: req.GroupID, TargetURL: req.TargetURL, Code: req.Code, TTL: ttl})
-		if err != nil {
-			return err
-		}
-		return c.JSON(http.StatusCreated, linkResponse{
-			LinkID: l.LinkID, Code: l.Code, ShortURL: l.ShortURL, CodeType: l.CodeType, Status: l.Status,
-			TargetURL: l.TargetURL, CreatedAt: l.CreatedAt, ExpiresAt: optionalTime(l.ExpiresAt),
-		})
+		return createLink(c, d, who, req)
 	}))
+
+	// withCaller 는 write 권한의 키를 Caller 로 바꿔 넘긴다.
+	registerLinks(e.GET, e.POST, e.PUT, "/v1/links", d, func(fn func(*echo.Context, link.Caller) error) echo.HandlerFunc {
+		return withKey(func(c *echo.Context, key model.APIKey) error {
+			who, err := link.KeyCaller(key)
+			if err != nil {
+				return err
+			}
+			return fn(c, who)
+		})
+	})
 
 	e.GET("/v1/resolve", withKey(func(c *echo.Context, key model.APIKey) error {
 		r, err := d.Links.Resolve(c.Request().Context(), key, c.QueryParam("short_url"))

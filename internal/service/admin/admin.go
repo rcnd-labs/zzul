@@ -63,19 +63,28 @@ func (s *Service) checkTTL(ttl time.Duration) error {
 	return nil
 }
 
-// CreateSite 는 사이트를 등록한다. baseURL 은 scheme 과 호스트만 가지며 나중에 바꿀 수 없다.
+// parseBaseURL 은 scheme 과 호스트만 가진 기준 주소를 해석한다.
+func parseBaseURL(s string) (base, host string, err error) {
+	u, ok := link.ParseWebURL(s)
+	if !ok || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
+		return "", "", bad("base_url must be http(s)://host")
+	}
+	host = link.Host(u)
+	return u.Scheme + "://" + host, host, nil
+}
+
+// CreateSite 는 사이트를 등록한다.
 func (s *Service) CreateSite(ctx context.Context, name, baseURL string) (model.Site, error) {
 	if err := checkName(name); err != nil {
 		return model.Site{}, err
 	}
-	u, ok := link.ParseWebURL(baseURL)
-	if !ok || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
-		return model.Site{}, bad("base_url must be http(s)://host")
+	base, host, err := parseBaseURL(baseURL)
+	if err != nil {
+		return model.Site{}, err
 	}
-	host := link.Host(u)
-	site := model.Site{SiteID: s.newID(), Name: name, BaseURL: u.Scheme + "://" + host, Host: host,
+	site := model.Site{SiteID: s.newID(), Name: name, BaseURL: base, Host: host,
 		Status: model.StatusActive, CreatedAt: s.now()}
-	err := s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error { return tx.InsertSite(ctx, site) })
+	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error { return tx.InsertSite(ctx, site) })
 	return site, err
 }
 
@@ -88,8 +97,9 @@ func (s *Service) ListSites(ctx context.Context) (sites []model.Site, err error)
 	return sites, err
 }
 
-// UpdateSite 는 nil 이 아닌 항목을 바꾼다.
-func (s *Service) UpdateSite(ctx context.Context, siteID string, name *string, status *model.Status) (site model.Site, err error) {
+// UpdateSite 는 nil 이 아닌 항목을 바꾼다. 기준 주소의 호스트를 바꾸면 이미 배포한 단축 URL 은 열리지 않는다.
+func (s *Service) UpdateSite(ctx context.Context, siteID string,
+	name, baseURL *string, status *model.Status) (site model.Site, err error) {
 	err = s.repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
 		site, err = tx.GetSite(ctx, siteID)
 		if err != nil {
@@ -106,6 +116,11 @@ func (s *Service) UpdateSite(ctx context.Context, siteID string, name *string, s
 				return err
 			}
 			site.Status = *status
+		}
+		if baseURL != nil {
+			if site.BaseURL, site.Host, err = parseBaseURL(*baseURL); err != nil {
+				return err
+			}
 		}
 		return tx.UpdateSite(ctx, site)
 	})

@@ -12,6 +12,10 @@ import (
 // 없는 링크는 model.ErrLinkNotFound, 그 밖의 없는 대상은 model.ErrNotFound 이다.
 type Reader interface {
 	GetLinkByCode(ctx context.Context, host, code string) (model.Link, error)
+	GetLink(ctx context.Context, linkID string) (model.SiteLink, error)
+	// SelectLinks 는 최신 생성 순이다.
+	SelectLinks(ctx context.Context, f model.LinkFilter) ([]model.SiteLink, error)
+	SelectHistory(ctx context.Context, linkID string) ([]model.History, error)
 	GetSite(ctx context.Context, siteID string) (model.Site, error)
 	GetSiteByHost(ctx context.Context, host string) (model.Site, error)
 	SelectSites(ctx context.Context) ([]model.Site, error)
@@ -28,7 +32,7 @@ type Tx interface {
 	// InsertSite, InsertGroup 은 중복이면 model.ErrAlreadyExists 를 돌려준다.
 	InsertSite(ctx context.Context, s model.Site) error
 	InsertGroup(ctx context.Context, g model.Group) error
-	// UpdateSite 는 이름과 상태를, UpdateGroup 은 이름, 유효 기간, 상태를 바꾼다.
+	// UpdateSite 는 이름, 기준 주소, 상태를(호스트가 중복이면 model.ErrAlreadyExists), UpdateGroup 은 이름, 유효 기간, 상태를 바꾼다.
 	UpdateSite(ctx context.Context, s model.Site) error
 	UpdateGroup(ctx context.Context, g model.Group) error
 	InsertKey(ctx context.Context, k model.APIKey) error
@@ -36,6 +40,9 @@ type Tx interface {
 	RevokeKey(ctx context.Context, keyID string, at time.Time) error
 	// InsertLink 는 같은 사이트에 같은 코드가 있으면 model.ErrCodeAlreadyUsed 를 돌려준다.
 	InsertLink(ctx context.Context, l model.Link) error
+	// UpdateLink 는 목적지, 상태, 변경 시각을 바꾼다.
+	UpdateLink(ctx context.Context, l model.Link) error
+	InsertHistory(ctx context.Context, h model.History) error
 }
 
 // Store 는 repository 와 runner 만 다룬다.

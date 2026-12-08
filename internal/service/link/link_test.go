@@ -19,6 +19,8 @@ import (
 
 var key = model.APIKey{KeyID: "k", SiteID: "s", Permission: model.PermissionWrite}
 
+var who = Caller{SiteID: "s", Actor: "key:k"}
+
 func setup(t *testing.T) (*Service, *clocks.FakeClock, *repository.Repository) {
 	t.Helper()
 	repo, err := repository.Open(t.Context(), filepath.Join(t.TempDir(), "z.db"), repository.Deps{
@@ -53,18 +55,18 @@ func TestTTLAndExpiry(t *testing.T) {
 	s, clk, repo := setup(t)
 	ctx := t.Context()
 	req := CreateRequest{GroupID: "g", TargetURL: "https://example.com/a"}
-	random, err := s.Create(ctx, key, req)
+	random, err := s.Create(ctx, who, req)
 	if err != nil || !random.ExpiresAt.Equal(clk.Now().Add(time.Hour)) {
 		t.Fatalf("random: %v %v", random.ExpiresAt, err)
 	}
 	alias := "Promo"
 	req.Code = &alias
-	forever, err := s.Create(ctx, key, req)
+	forever, err := s.Create(ctx, who, req)
 	if err != nil || !forever.ExpiresAt.IsZero() {
 		t.Fatalf("alias: %v %v", forever.ExpiresAt, err)
 	}
 	for _, ttl := range []time.Duration{time.Minute, 2 * time.Hour} {
-		_, err := s.Create(ctx, key, CreateRequest{GroupID: "g", TargetURL: "https://example.com", TTL: &ttl})
+		_, err := s.Create(ctx, who, CreateRequest{GroupID: "g", TargetURL: "https://example.com", TTL: &ttl})
 		wantCode(t, err, model.CodeTTLOutOfRange)
 	}
 
@@ -78,13 +80,13 @@ func TestTTLAndExpiry(t *testing.T) {
 
 	// 중지는 만료보다 먼저 판정한다.
 	if err := repo.Write(ctx, func(ctx context.Context, tx store.Tx) error {
-		return tx.UpdateSite(ctx, model.Site{SiteID: "s", Name: "s", Status: model.StatusDisabled})
+		return tx.UpdateSite(ctx, model.Site{SiteID: "s", Name: "s", BaseURL: "https://s.test", Host: "s.test", Status: model.StatusDisabled})
 	}); err != nil {
 		t.Fatal(err)
 	}
 	_, err = s.Resolve(ctx, key, random.ShortURL)
 	wantCode(t, err, model.CodeLinkDisabled)
-	_, err = s.Create(ctx, key, CreateRequest{GroupID: "g", TargetURL: "https://example.com"})
+	_, err = s.Create(ctx, who, CreateRequest{GroupID: "g", TargetURL: "https://example.com"})
 	wantCode(t, err, model.CodeGroupDisabled)
 }
 
@@ -92,10 +94,10 @@ func TestRandomCodeCollision(t *testing.T) {
 	s, _, _ := setup(t)
 	s.random = func(int) string { return "same123" }
 	req := CreateRequest{GroupID: "g", TargetURL: "https://example.com"}
-	if _, err := s.Create(t.Context(), key, req); err != nil {
+	if _, err := s.Create(t.Context(), who, req); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.Create(t.Context(), key, req)
+	_, err := s.Create(t.Context(), who, req)
 	wantCode(t, err, model.CodeInternal)
 }
 
@@ -103,7 +105,7 @@ func TestTargetValidation(t *testing.T) {
 	s, _, _ := setup(t)
 	for _, target := range []string{"", "/a", "ftp://x.test", "https://u:p@x.test", "javascript:alert(1)",
 		"https://S.test:443/abc", "http://s.test./abc"} {
-		_, err := s.Create(t.Context(), key, CreateRequest{GroupID: "g", TargetURL: target})
+		_, err := s.Create(t.Context(), who, CreateRequest{GroupID: "g", TargetURL: target})
 		wantCode(t, err, model.CodeInvalidTargetURL)
 	}
 }

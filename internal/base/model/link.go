@@ -53,3 +53,53 @@ type Link struct {
 	CreatedBy string
 	UpdatedAt time.Time
 }
+
+// StatusExpired 는 저장하지 않는 표시용 상태이다. 목록의 조건과 응답에 쓴다.
+const StatusExpired Status = "expired"
+
+// StatusAt 은 now 에 보이는 상태이다. 중지는 만료보다 먼저 판정한다.
+func (l Link) StatusAt(now time.Time) Status {
+	if l.Status == StatusActive && !l.ExpiresAt.IsZero() && !now.Before(l.ExpiresAt) {
+		return StatusExpired
+	}
+	return l.Status
+}
+
+// SiteLink 는 단축 URL 을 만들 수 있게 사이트의 BaseURL 을 함께 담은 링크이다.
+type SiteLink struct {
+	Link
+	BaseURL string
+}
+
+// ShortURL 은 단축 URL 이다.
+func (l SiteLink) ShortURL() string { return l.BaseURL + "/" + l.Code }
+
+// LinkFilter 는 링크 목록의 조건이다. 빈 값은 조건이 없다.
+type LinkFilter struct {
+	SiteID  string
+	GroupID string
+	Status  Status    // active, disabled, expired
+	Query   string    // 코드 앞부분 또는 목적지 일부 (대소문자 구분)
+	Before  string    // 이 link_id 보다 먼저 만든 것
+	Now     time.Time // 만료 판정 시각
+	Limit   int
+}
+
+// Action 은 변경 이력의 종류이다.
+type Action string
+
+const (
+	ActionTarget  Action = "target"
+	ActionDisable Action = "disable"
+	ActionEnable  Action = "enable"
+)
+
+// History 는 링크의 변경 한 건이다.
+type History struct {
+	LinkID    string
+	Action    Action
+	OldValue  string
+	NewValue  string
+	Actor     string // key:<key_id> 또는 admin:<계정>
+	ChangedAt time.Time
+}
