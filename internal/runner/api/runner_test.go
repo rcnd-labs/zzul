@@ -5,16 +5,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gtcheols/rcnd-common/apps"
-
 	"github.com/gtcheols/rcnd-zzul/internal/base/config"
 )
 
 func TestLifecycleAndSingleProcess(t *testing.T) {
 	conf := &config.APIConfig{
-		BaseAppConf: apps.BaseAppConf{AppID: "t"},
-		Listen:      "127.0.0.1:0",
-		StorePath:   filepath.Join(t.TempDir(), "data", "z.db"),
+		AppID:     "t",
+		Listen:    "127.0.0.1:0",
+		StorePath: filepath.Join(t.TempDir(), "data", "z.db"),
 	}
 	r := New()
 	if err := r.open(t.Context(), conf); err != nil {
