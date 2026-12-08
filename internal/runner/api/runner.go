@@ -4,6 +4,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/gtcheols/rcnd-common/apps"
 	"github.com/gtcheols/rcnd-common/clocks"
@@ -11,15 +12,20 @@ import (
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/config"
 	"github.com/gtcheols/rcnd-zzul/internal/repository"
+	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"
+	"github.com/gtcheols/rcnd-zzul/internal/repository/replica/litestream"
 	"github.com/gtcheols/rcnd-zzul/internal/repository/replica/noop"
 	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
 	"github.com/gtcheols/rcnd-zzul/internal/repository/store/sqlite"
+	"github.com/gtcheols/rcnd-zzul/internal/runner/lock"
 	serverapi "github.com/gtcheols/rcnd-zzul/internal/server/api"
 	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
 	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
 	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
 	"github.com/gtcheols/rcnd-zzul/internal/service/link"
 )
+
+const statusInterval = time.Minute
 
 // Runner 는 API 서버의 자원을 갖는다.
 type Runner struct {
@@ -54,21 +60,57 @@ func (r *Runner) Prepare(ctx context.Context, base *apps.BaseAppConf) error {
 
 func (r *Runner) open(ctx context.Context, conf *config.APIConfig) error {
 	r.conf = conf
-	unlock, err := lockFile(conf.StorePath + ".lock")
+	unlock, err := lock.File(conf.StorePath + ".lock")
 	if err != nil {
 		return err
 	}
 	r.unlock = unlock
 
-	logs.WarnContext(ctx, "replica is not configured, data is not backed up")
+	var rep replica.Replicator = noop.Replicator{}
+	var opts []sqlite.Option
+	if conf.ReplicaURL == "" {
+		logs.WarnContext(ctx, "replica is not configured, data is not backed up")
+	} else {
+		rep, err = Replicator(conf)
+		if err != nil {
+			return err
+		}
+		opts = append(opts, sqlite.ExternalCheckpoint())
+	}
 	r.repo, err = repository.Open(ctx, conf.StorePath, repository.Deps{
-		OpenStore: func(ctx context.Context, path string) (store.Store, error) { return sqlite.Open(ctx, path) },
-		Replica:   noop.Replicator{},
+		OpenStore: func(ctx context.Context, path string) (store.Store, error) { return sqlite.Open(ctx, path, opts...) },
+		Replica:   rep,
 	})
 	if err != nil {
 		return fmt.Errorf("runner: open repository: %w", err)
 	}
 	return nil
+}
+
+// Replicator 는 설정한 복제본의 구현을 만든다. 운영 도구도 같은 설정으로 쓴다.
+func Replicator(conf *config.APIConfig) (replica.Replicator, error) {
+	return litestream.New(conf.ReplicaURL, litestream.Options{
+		SyncInterval: conf.SyncInterval, LagWarn: conf.LagWarn, Retention: conf.Retention,
+		Clock: clocks.SystemClock(),
+	})
+}
+
+// reportStatus 는 DB 크기와 복제 상태를 주기마다 로그에 남긴다. 지연이면 오류 로그이다.
+func (r *Runner) reportStatus(ctx context.Context, clk clocks.Clock) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-clk.After(statusInterval):
+		}
+		s := r.repo.Status()
+		log := logs.InfoContext
+		if s.Replica.Lagging {
+			log = logs.ErrorContext
+		}
+		log(ctx, "storage status", "db_bytes", s.DBSizeBytes, "replica", s.Replica.Enabled,
+			"lagging", s.Replica.Lagging, "last_sync_at", s.Replica.LastSyncAt.UTC().Format(time.RFC3339))
+	}
 }
 
 // Run 은 HTTP 서버를 시작한다.
@@ -92,6 +134,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		return err
 	}
 	r.srv = srv
+	go r.reportStatus(ctx, clk)
 	return nil
 }
 

@@ -75,3 +75,23 @@ curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.ex
 | PATCH | `/sites/{siteId}/groups/{groupId}` | `name`, `link_ttl`, `status` |
 | GET, POST | `/keys` | `name`, `permission`, `site_id`, `group_id` |
 | DELETE | `/keys/{keyId}` | — (폐기) |
+
+## 백업과 복구
+
+`replica.url` 을 설정하면 백그라운드로 복제한다. DB 파일이 없으면 기동할 때 복원하며, 복제본이 있는데 복원에 실패하면 기동하지 않는다.
+저장소 인증은 각 저장소의 표준 방식(환경변수, VM 의 서비스 계정)을 쓴다. 같은 복제본 주소를 두 서버가 함께 쓰지 않는다.
+
+특정 시점으로 되돌리기 : 서버를 멈추고 실행한다. 기존 DB 파일은 `.before-restore-<시각>` 을 붙여 남긴다.
+
+```sh
+bin/zzul-tool restore --configName api --at 2026-01-02T15:04:05+09:00   # --at 을 빼면 최신
+```
+
+## 성능 측정
+
+```sh
+bin/zzul-load seed --db ./data/load.db --count 1000000 --out load.txt   # 빈 DB, 서버를 멈춘 상태
+bin/zzul-load run --url http://127.0.0.1:8080 --in load.txt --op resolve --rate 300 --duration 60s
+```
+
+`load.txt` 에는 시험용 API 키가 들어 있다.

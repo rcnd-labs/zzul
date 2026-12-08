@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"time"
 
 	"github.com/gtcheols/rcnd-common/apps"
@@ -18,6 +19,9 @@ const (
 	KeyServerListen = "server.listen"
 	KeyStorePath    = "store.path"
 	KeyReplicaURL   = "replica.url"
+	KeySyncInterval = "replica.sync_interval"
+	KeyLagWarn      = "replica.lag_warn"
+	KeyRetention    = "replica.retention"
 
 	KeyRandomLength    = "code.random_length"
 	KeyReserved        = "code.reserved"
@@ -37,6 +41,10 @@ const (
 	DefaultMinTTL     = 5 * time.Minute
 	DefaultSessionTTL = 12 * time.Hour
 
+	DefaultSyncInterval = time.Second
+	DefaultLagWarn      = time.Minute
+	DefaultRetention    = 72 * time.Hour
+
 	minSessionKeyLength = 32
 )
 
@@ -49,6 +57,10 @@ type APIConfig struct {
 	Listen     string
 	StorePath  string
 	ReplicaURL string // 비우면 백업하지 않는다
+
+	SyncInterval time.Duration
+	LagWarn      time.Duration
+	Retention    time.Duration
 
 	RandomLength int
 	Reserved     []string
@@ -67,6 +79,23 @@ type WebConfig struct {
 
 // LoadAPI 는 로딩된 설정에서 APIConfig 를 만들고 검증한다.
 func LoadAPI(base *apps.BaseAppConf) (*APIConfig, error) {
+	c, err := read(base)
+	if err != nil {
+		return c, err
+	}
+	return c, c.Validate()
+}
+
+// LoadStore 는 저장·복제 설정만 검증한다. 운영 도구는 관리자 비밀값 없이 쓴다.
+func LoadStore(base *apps.BaseAppConf) (*APIConfig, error) {
+	c, err := read(base)
+	if err != nil {
+		return c, err
+	}
+	return c, c.validateStore()
+}
+
+func read(base *apps.BaseAppConf) (*APIConfig, error) {
 	c := &APIConfig{
 		BaseAppConf: *base,
 		Listen:      apps.GetConfStr(KeyServerListen, DefaultAPIListen),
@@ -79,6 +108,15 @@ func LoadAPI(base *apps.BaseAppConf) (*APIConfig, error) {
 		Accounts:     map[string]string{},
 	}
 	var err error
+	if c.SyncInterval, err = duration(KeySyncInterval, DefaultSyncInterval); err != nil {
+		return c, err
+	}
+	if c.LagWarn, err = duration(KeyLagWarn, DefaultLagWarn); err != nil {
+		return c, err
+	}
+	if c.Retention, err = duration(KeyRetention, DefaultRetention); err != nil {
+		return c, err
+	}
 	if c.MinTTL, err = duration(KeyMinTTL, DefaultMinTTL); err != nil {
 		return c, err
 	}
@@ -93,7 +131,7 @@ func LoadAPI(base *apps.BaseAppConf) (*APIConfig, error) {
 		}
 		c.Accounts[id] = hash
 	}
-	return c, c.Validate()
+	return c, nil
 }
 
 // LoadWeb 은 로딩된 설정에서 WebConfig 를 만들고 검증한다.
@@ -104,12 +142,8 @@ func LoadWeb(base *apps.BaseAppConf) (*WebConfig, error) {
 
 // Validate 는 API 서버의 설정을 검사한다.
 func (c *APIConfig) Validate() error {
-	if c.StorePath == "" {
-		return fmt.Errorf("config: %s is required", KeyStorePath)
-	}
-	// 복제를 아직 지원하지 않는다. 설정했는데 백업되지 않는 상태로 동작하지 않게 한다.
-	if c.ReplicaURL != "" {
-		return fmt.Errorf("config: %s is not supported yet, leave it empty", KeyReplicaURL)
+	if err := c.validateStore(); err != nil {
+		return err
 	}
 	if c.RandomLength < code.MinLength || c.RandomLength > code.MaxLength {
 		return fmt.Errorf("config: %s must be %d to %d", KeyRandomLength, code.MinLength, code.MaxLength)
@@ -131,6 +165,35 @@ func (c *APIConfig) Validate() error {
 		}
 	}
 	return validateCommon(c.AppID, c.Listen)
+}
+
+func (c *APIConfig) validateStore() error {
+	if c.StorePath == "" {
+		return fmt.Errorf("config: %s is required", KeyStorePath)
+	}
+	if c.ReplicaURL != "" {
+		return c.validateReplica()
+	}
+	return nil
+}
+
+// validateReplica 의 오류에는 주소를 넣지 않는다. (주소에 비밀값을 넣었을 수 있음)
+func (c *APIConfig) validateReplica() error {
+	u, err := url.Parse(c.ReplicaURL)
+	if err != nil || (u.Scheme != "file" && u.Scheme != "gs" && u.Scheme != "s3") {
+		return fmt.Errorf("config: %s must start with file://, gs:// or s3://", KeyReplicaURL)
+	}
+	if u.User != nil {
+		return fmt.Errorf("config: %s must not contain credentials, use environment variables", KeyReplicaURL)
+	}
+	if u.Scheme == "file" && (u.Host != "" || len(u.Path) < 2) {
+		return fmt.Errorf("config: %s must be file:///absolute/path", KeyReplicaURL)
+	}
+	if c.SyncInterval < 100*time.Millisecond || c.LagWarn < c.SyncInterval || c.Retention < time.Hour {
+		return fmt.Errorf("config: replica needs %s >= 100ms, %s >= %s, %s >= 1h",
+			KeySyncInterval, KeyLagWarn, KeySyncInterval, KeyRetention)
+	}
+	return nil
 }
 
 func duration(key string, def time.Duration) (time.Duration, error) {

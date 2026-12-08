@@ -31,9 +31,21 @@ func dsn(path string) string {
 		"&_pragma=busy_timeout(5000)&_pragma=journal_mode(wal)&_pragma=synchronous(full)&_pragma=foreign_keys(1)"
 }
 
+// Option 은 연결 설정을 바꾼다.
+type Option func(dsn string) string
+
+// ExternalCheckpoint 는 자동 checkpoint 를 끈다. 복제 도구가 WAL 을 읽은 뒤 checkpoint 하게 함이다.
+func ExternalCheckpoint() Option {
+	return func(dsn string) string { return dsn + "&_pragma=wal_autocheckpoint(0)" }
+}
+
 // Open 은 DB 파일을 열고 스키마를 최신으로 맞춘다. DB 의 스키마가 이 바이너리가 아는 것보다 새로우면 오류이다.
-func Open(ctx context.Context, path string) (*Store, error) {
-	db, err := dbs.Open(dbs.Config{Type: "sqlite", DSN: dsn(path), MaxOpenConns: maxOpenConns}, dbs.WithLogParams(false))
+func Open(ctx context.Context, path string, opts ...Option) (*Store, error) {
+	source := dsn(path)
+	for _, o := range opts {
+		source = o(source)
+	}
+	db, err := dbs.Open(dbs.Config{Type: "sqlite", DSN: source, MaxOpenConns: maxOpenConns}, dbs.WithLogParams(false))
 	if err != nil {
 		return nil, fmt.Errorf("sqlite: open: %w", err)
 	}

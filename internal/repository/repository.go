@@ -66,6 +66,42 @@ func Open(ctx context.Context, dbPath string, deps Deps) (*Repository, error) {
 
 var errClosed = model.NewError(model.CodeStoreUnavailable, "store unavailable", nil)
 
+// RestoreAt 은 복제본의 at 시점(0 값이면 최신)을 dbPath 에 놓는다. 서버를 멈춘 상태에서 호출한다.
+// 기존 DB 파일은 지우지 않고 이름 끝에 suffix 를 붙여 남긴다. 복원에 실패하면 아무것도 바꾸지 않는다.
+func RestoreAt(ctx context.Context, dbPath string, rep replica.Replicator, at time.Time, suffix string) (kept string, err error) {
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
+		return "", fmt.Errorf("repository: create db dir: %w", err)
+	}
+	tmp := dbPath + ".restoring"
+	if err := os.Remove(tmp); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("repository: %w", err)
+	}
+	restored, err := rep.Restore(ctx, tmp, at)
+	if err != nil {
+		return "", fmt.Errorf("repository: restore: %w", err)
+	}
+	if !restored {
+		return "", errors.New("repository: the replica is empty")
+	}
+	if _, err := os.Stat(dbPath); err == nil {
+		kept = dbPath + suffix
+	}
+	// WAL 은 DB 파일과 짝이므로 함께 옮긴다.
+	for _, ext := range []string{"", "-wal", "-shm"} {
+		err := os.Rename(dbPath+ext, dbPath+suffix+ext)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("repository: keep old database: %w", err)
+		}
+	}
+	if err := rep.Discard(dbPath); err != nil {
+		return "", fmt.Errorf("repository: %w", err)
+	}
+	if err := os.Rename(tmp, dbPath); err != nil {
+		return "", fmt.Errorf("repository: %w", err)
+	}
+	return kept, nil
+}
+
 // Read 는 읽기 전용으로 접근한다.
 func (r *Repository) Read(ctx context.Context, fn func(context.Context, store.Reader) error) error {
 	r.mu.RLock()

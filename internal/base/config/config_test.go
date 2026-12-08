@@ -15,12 +15,13 @@ func TestValidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, mutate := range map[string]func(*APIConfig){
-		"app_id":        func(c *APIConfig) { c.AppID = "" },
-		"listen":        func(c *APIConfig) { c.Listen = "8080" },
-		"store.path":    func(c *APIConfig) { c.StorePath = "" },
-		"replica.url":   func(c *APIConfig) { c.ReplicaURL = "file:///x" },
-		"random_length": func(c *APIConfig) { c.RandomLength = 1 },
-		"min_ttl":       func(c *APIConfig) { c.MinTTL = 0 },
+		"app_id":            func(c *APIConfig) { c.AppID = "" },
+		"listen":            func(c *APIConfig) { c.Listen = "8080" },
+		"store.path":        func(c *APIConfig) { c.StorePath = "" },
+		"replica.url":       func(c *APIConfig) { c.ReplicaURL = "ftp://x" },
+		"replica.retention": func(c *APIConfig) { c.ReplicaURL = "file:///x" },
+		"random_length":     func(c *APIConfig) { c.RandomLength = 1 },
+		"min_ttl":           func(c *APIConfig) { c.MinTTL = 0 },
 		"session_key": func(c *APIConfig) {
 			c.Accounts, c.SessionTTL, c.SessionKey = map[string]string{"a": "x"}, time.Hour, "short"
 		},

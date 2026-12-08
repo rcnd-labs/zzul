@@ -5,7 +5,10 @@ server:
 store:
   path: ./data/zzul.db  # 로컬 DB 파일
 replica:
-  url: ""               # 아직 지원하지 않는다
+  url: ""               # 비우면 백업하지 않음. file:///절대경로, gs://<bucket>/zzul, s3://<bucket>/zzul
+  sync_interval: 1s     # 복제 주기
+  lag_warn: 60s         # 이보다 오래 복제하지 못하면 경고
+  retention: 72h        # 지정 시점 복구가 가능한 기간
 code:
   random_length: 7      # 임의 코드 길이
   reserved: [admin, api, health, help, login]
