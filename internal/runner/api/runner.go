@@ -16,6 +16,9 @@ import (
 	"github.com/gtcheols/rcnd-zzul/internal/repository/store/sqlite"
 	serverapi "github.com/gtcheols/rcnd-zzul/internal/server/api"
 	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
+	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
+	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
+	"github.com/gtcheols/rcnd-zzul/internal/service/link"
 )
 
 // Runner 는 API 서버의 자원을 갖는다.
@@ -36,6 +39,7 @@ func Options() []apps.AppOption {
 		apps.WithConfigRequired(true),
 		apps.WithLoggerInitializer(apps.DefaultLoggerInitializer()),
 		apps.WithCustFlag(apps.FlagTypeString, "configName", "api", "config file name", "config_name"),
+		apps.WithCustEnv(config.KeySessionKey, config.EnvAdminSessionKey, "관리자 세션 서명 키"),
 	}
 }
 
@@ -69,7 +73,20 @@ func (r *Runner) open(ctx context.Context, conf *config.APIConfig) error {
 
 // Run 은 HTTP 서버를 시작한다.
 func (r *Runner) Run(ctx context.Context) error {
-	h := serverapi.New(serverapi.Deps{Clock: clocks.SystemClock(), Health: r.repo.Ping})
+	if len(r.conf.Accounts) == 0 {
+		logs.WarnContext(ctx, "no admin account is configured, admin API cannot be used")
+	}
+	clk := clocks.SystemClock()
+	h := serverapi.New(serverapi.Deps{
+		Clock:  clk,
+		Health: r.repo.Ping,
+		Links: link.New(r.repo, clk, link.Options{
+			RandomLength: r.conf.RandomLength, Reserved: r.conf.Reserved, MinTTL: r.conf.MinTTL,
+		}),
+		Admin:    admin.New(r.repo, clk, r.conf.MinTTL),
+		Keys:     auth.NewKeys(r.repo),
+		Sessions: auth.NewSessions(clk, r.conf.Accounts, []byte(r.conf.SessionKey), r.conf.SessionTTL),
+	})
 	srv, err := httpx.Start(ctx, r.conf.Listen, h, func() { apps.Stop(apps.ExitCodeFail) })
 	if err != nil {
 		return err

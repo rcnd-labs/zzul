@@ -22,11 +22,15 @@ var base = []string{"internal/base/model", "internal/base/code"}
 
 func with(more ...string) []string { return append(slices.Clone(base), more...) }
 
+func service(more ...string) []string {
+	return with(append(more, "internal/repository", "internal/repository/store")...)
+}
+
 // allowed 는 internal 의 패키지마다 import 할 수 있는 internal 패키지이다. runner 는 제한이 없다.
 // 패키지를 만들면 여기에 더한다. 표에 없는 패키지는 위반이다.
 var allowed = map[string][]string{
 	"internal/server/httpx": base,
-	"internal/server/api":   with("internal/server/httpx"),
+	"internal/server/api":   with("internal/server/httpx", "internal/service/link", "internal/service/auth", "internal/service/admin"),
 	"internal/server/web":   with("internal/server/httpx"),
 
 	"internal/repository":                    with("internal/repository/store", "internal/repository/replica"),
@@ -35,6 +39,10 @@ var allowed = map[string][]string{
 	"internal/repository/replica":            {"internal/base/model"},
 	"internal/repository/replica/noop":       {"internal/base/model", "internal/repository/replica"},
 	"internal/repository/replica/litestream": {"internal/base/model", "internal/repository/replica"},
+
+	"internal/service/link":  service(),
+	"internal/service/auth":  service(),
+	"internal/service/admin": service("internal/service/link", "internal/service/auth"),
 
 	"internal/base/config": base,
 	"internal/base/code":   {"internal/base/model"},

@@ -3,20 +3,37 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 )
 
-// Reader 는 쓰기 메서드가 없는 읽기 전용 접근이다. 없는 링크는 model.ErrLinkNotFound 이다.
+// Reader 는 쓰기 메서드가 없는 읽기 전용 접근이다.
+// 없는 링크는 model.ErrLinkNotFound, 그 밖의 없는 대상은 model.ErrNotFound 이다.
 type Reader interface {
 	GetLinkByCode(ctx context.Context, host, code string) (model.Link, error)
+	GetSite(ctx context.Context, siteID string) (model.Site, error)
+	GetSiteByHost(ctx context.Context, host string) (model.Site, error)
+	SelectSites(ctx context.Context) ([]model.Site, error)
+	GetGroup(ctx context.Context, siteID, groupID string) (model.Group, error)
+	SelectGroups(ctx context.Context, siteID string) ([]model.Group, error)
+	GetKey(ctx context.Context, keyID string) (model.APIKey, error)
+	GetKeyByHash(ctx context.Context, hash []byte) (model.APIKey, error)
+	SelectKeys(ctx context.Context) ([]model.APIKey, error)
 }
 
 // Tx 는 트랜잭션 안의 읽기와 쓰기이다.
 type Tx interface {
 	Reader
+	// InsertSite, InsertGroup 은 중복이면 model.ErrAlreadyExists 를 돌려준다.
 	InsertSite(ctx context.Context, s model.Site) error
 	InsertGroup(ctx context.Context, g model.Group) error
+	// UpdateSite 는 이름과 상태를, UpdateGroup 은 이름, 유효 기간, 상태를 바꾼다.
+	UpdateSite(ctx context.Context, s model.Site) error
+	UpdateGroup(ctx context.Context, g model.Group) error
+	InsertKey(ctx context.Context, k model.APIKey) error
+	// RevokeKey 는 이미 폐기한 키의 폐기 시각을 바꾸지 않는다.
+	RevokeKey(ctx context.Context, keyID string, at time.Time) error
 	// InsertLink 는 같은 사이트에 같은 코드가 있으면 model.ErrCodeAlreadyUsed 를 돌려준다.
 	InsertLink(ctx context.Context, l model.Link) error
 }

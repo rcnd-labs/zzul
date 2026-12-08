@@ -73,7 +73,7 @@ func (r *Repository) Read(ctx context.Context, fn func(context.Context, store.Re
 	if r.st == nil {
 		return errClosed
 	}
-	return fn(ctx, r.st.Reader())
+	return storeError(fn(ctx, r.st.Reader()))
 }
 
 // Write 는 쓰기를 하나씩 실행한다. nil 을 돌려주면 로컬 디스크에 확정된 것이다.
@@ -85,7 +85,15 @@ func (r *Repository) Write(ctx context.Context, fn func(context.Context, store.T
 	if r.st == nil {
 		return errClosed
 	}
-	return r.st.RunTx(ctx, fn)
+	return storeError(r.st.RunTx(ctx, fn))
+}
+
+// storeError 는 코드가 없는 오류(DB 접근 실패)를 STORE_UNAVAILABLE 로 감싼다. 호출자는 다시 시도할 수 있다.
+func storeError(err error) error {
+	if _, coded := errors.AsType[*model.Error](err); err == nil || coded {
+		return err
+	}
+	return model.NewError(model.CodeStoreUnavailable, "store unavailable", err)
 }
 
 // Ping 은 DB 에 접근할 수 있는지 확인한다.

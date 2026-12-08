@@ -6,3 +6,9 @@ store:
   path: ./data/zzul.db  # 로컬 DB 파일
 replica:
   url: ""               # 아직 지원하지 않는다
+code:
+  random_length: 7      # 임의 코드 길이
+  reserved: [admin, api, health, help, login]
+link:
+  min_ttl: 5m           # 최소 유효 기간
+# 관리 API 를 쓰려면 이 파일을 config/api-local.yaml 로 복사해 admin 을 채운다. (README 참고)
