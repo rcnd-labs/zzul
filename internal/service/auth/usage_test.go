@@ -8,11 +8,11 @@ import (
 
 	"github.com/rcnd-labs/rcnd-common/clocks"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/replica/noop"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store/sqlite"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository"
+	"github.com/rcnd-labs/zzul/internal/repository/replica/noop"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/repository/store/sqlite"
 )
 
 func TestKeyUsage(t *testing.T) {

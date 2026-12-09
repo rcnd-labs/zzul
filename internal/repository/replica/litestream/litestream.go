@@ -20,8 +20,8 @@ import (
 	"github.com/rcnd-labs/rcnd-common/clocks"
 	"github.com/rcnd-labs/rcnd-common/logs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/replica"
 )
 
 // 종료할 때 마지막 복제를 시도하는 시간.

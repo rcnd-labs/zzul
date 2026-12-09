@@ -9,8 +9,8 @@ import (
 
 	"github.com/rcnd-labs/rcnd-common/dbs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 // queries 는 SQL 을 실행한다. 트랜잭션은 ctx 로 이어진다.

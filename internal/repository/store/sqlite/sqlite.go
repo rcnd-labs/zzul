@@ -9,8 +9,8 @@ import (
 	"github.com/rcnd-labs/rcnd-common/dbs"
 	_ "modernc.org/sqlite" // SQLite 드라이버 (cgo 없음)
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 const maxOpenConns = 8

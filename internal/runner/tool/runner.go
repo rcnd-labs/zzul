@@ -13,7 +13,7 @@ import (
 	"github.com/rcnd-labs/rcnd-common/apps"
 	"golang.org/x/term"
 
-	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
+	"github.com/rcnd-labs/zzul/internal/service/auth"
 )
 
 // Options 는 zzul-tool 의 실행 옵션이다.

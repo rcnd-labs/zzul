@@ -12,9 +12,9 @@ import (
 
 	"github.com/rcnd-labs/rcnd-common/clocks"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 const keyPrefix = "zz_"

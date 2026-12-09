@@ -15,13 +15,13 @@ import (
 	"github.com/rcnd-labs/rcnd-common/ctxs"
 	"github.com/rcnd-labs/rcnd-common/logs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
-	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
-	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
-	"github.com/gtcheols/rcnd-zzul/internal/service/click"
-	"github.com/gtcheols/rcnd-zzul/internal/service/link"
-	"github.com/gtcheols/rcnd-zzul/internal/service/status"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/server/httpx"
+	"github.com/rcnd-labs/zzul/internal/service/admin"
+	"github.com/rcnd-labs/zzul/internal/service/auth"
+	"github.com/rcnd-labs/zzul/internal/service/click"
+	"github.com/rcnd-labs/zzul/internal/service/link"
+	"github.com/rcnd-labs/zzul/internal/service/status"
 )
 
 const (

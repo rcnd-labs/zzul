@@ -10,10 +10,10 @@ import (
 
 	"github.com/rcnd-labs/rcnd-common/apps"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/config"
-	"github.com/gtcheols/rcnd-zzul/internal/repository"
-	runnerapi "github.com/gtcheols/rcnd-zzul/internal/runner/api"
-	"github.com/gtcheols/rcnd-zzul/internal/runner/lock"
+	"github.com/rcnd-labs/zzul/internal/base/config"
+	"github.com/rcnd-labs/zzul/internal/repository"
+	runnerapi "github.com/rcnd-labs/zzul/internal/runner/api"
+	"github.com/rcnd-labs/zzul/internal/runner/lock"
 )
 
 // restorer 는 설정을 Prepare 에서 받아 Run 에서 쓴다.

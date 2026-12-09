@@ -12,11 +12,11 @@ import (
 	"github.com/oklog/ulid/v2"
 	"github.com/rcnd-labs/rcnd-common/clocks"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
-	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
-	"github.com/gtcheols/rcnd-zzul/internal/service/link"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/service/auth"
+	"github.com/rcnd-labs/zzul/internal/service/link"
 )
 
 const maxNameLength = 100

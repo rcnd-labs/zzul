@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 // MaxTargetLength 는 목적지 URL 의 최대 길이이다.

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/config"
+	"github.com/rcnd-labs/zzul/internal/base/config"
 )
 
 func TestLifecycleAndSingleProcess(t *testing.T) {

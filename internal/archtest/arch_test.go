@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	module = "github.com/gtcheols/rcnd-zzul/"
+	module = "github.com/rcnd-labs/zzul/"
 	common = "github.com/rcnd-labs/rcnd-common/"
 )
 

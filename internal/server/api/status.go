@@ -7,7 +7,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/gtcheols/rcnd-zzul/internal/service/status"
+	"github.com/rcnd-labs/zzul/internal/service/status"
 )
 
 // measure 는 외부 API(/v1)의 요청 수, 서버 오류, 복원 시간을 센다.

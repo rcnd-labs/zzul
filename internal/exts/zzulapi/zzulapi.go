@@ -4,7 +4,7 @@ package zzulapi
 import (
 	"context"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 // Client 는 API 서버의 호출이다.
