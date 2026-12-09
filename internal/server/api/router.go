@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
-	"github.com/gtcheols/rcnd-common/ctxs"
-	"github.com/gtcheols/rcnd-common/logs"
 	"github.com/labstack/echo/v5"
+	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/ctxs"
+	"github.com/rcnd-labs/rcnd-common/logs"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"

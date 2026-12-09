@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 )
 
 func TestValidate(t *testing.T) {

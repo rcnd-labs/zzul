@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/apps"
 	"github.com/oklog/ulid/v2"
+	"github.com/rcnd-labs/rcnd-common/apps"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/code"
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"

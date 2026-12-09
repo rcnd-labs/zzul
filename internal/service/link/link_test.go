@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/clocks"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 	"github.com/gtcheols/rcnd-zzul/internal/repository"

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 
 	"github.com/gtcheols/rcnd-zzul/internal/runner/web"
 )

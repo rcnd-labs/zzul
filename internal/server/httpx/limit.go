@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/clocks"
 )
 
 // ClientIP 는 접속 IP 이다. hops 는 앞에 있는 신뢰하는 프록시의 수이며,

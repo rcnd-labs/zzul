@@ -17,8 +17,8 @@ import (
 	_ "github.com/benbjohnson/litestream/file" // 복제본 종류의 등록
 	_ "github.com/benbjohnson/litestream/gs"
 	_ "github.com/benbjohnson/litestream/s3"
-	"github.com/gtcheols/rcnd-common/clocks"
-	"github.com/gtcheols/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/logs"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"

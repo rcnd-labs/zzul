@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gtcheols/rcnd-common/clocks"
 	"github.com/oklog/ulid/v2"
+	"github.com/rcnd-labs/rcnd-common/clocks"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/model"
 	"github.com/gtcheols/rcnd-zzul/internal/repository"

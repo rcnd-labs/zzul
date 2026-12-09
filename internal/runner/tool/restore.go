@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 
 	"github.com/gtcheols/rcnd-zzul/internal/base/config"
 	"github.com/gtcheols/rcnd-zzul/internal/repository"
