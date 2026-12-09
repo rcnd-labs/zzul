@@ -9,11 +9,11 @@ const props = defineProps<{ siteId: string; group?: Group }>()
 const emit = defineEmits<{ saved: []; close: [] }>()
 
 const ttl = splitTtl(props.group?.link_ttl ?? '168h0m0s')
-const name = ref(props.group?.name ?? '')
+const name = ref(props.group?.group_name ?? '')
 const groupId = ref(props.group?.group_id ?? '')
 const value = ref(String(ttl.value))
 const unit = ref(ttl.unit)
-const enabled = ref(props.group?.status !== 'disabled')
+const enabled = ref(props.group?.status_type !== 'disabled')
 const busy = ref(false)
 const failed = ref<unknown>()
 
@@ -25,10 +25,10 @@ async function save() {
   if (busy.value || !ready.value) return
   busy.value = true
   failed.value = undefined
-  const input = { name: name.value.trim(), link_ttl: joinTtl(Number(value.value), unit.value) }
+  const input = { group_name: name.value.trim(), link_ttl: joinTtl(Number(value.value), unit.value) }
   try {
     if (props.group) {
-      await api.updateGroup(props.siteId, props.group.group_id, { ...input, status: enabled.value ? 'active' : 'disabled' })
+      await api.updateGroup(props.siteId, props.group.group_id, { ...input, status_type: enabled.value ? 'active' : 'disabled' })
     } else {
       await api.createGroup(props.siteId, { ...input, group_id: groupId.value.trim() })
     }

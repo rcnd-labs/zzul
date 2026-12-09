@@ -10,10 +10,10 @@ const props = defineProps<{ sites: { site: Site; groups: Group[] }[]; siteId?: s
 const emit = defineEmits<{ created: []; close: [] }>()
 
 const choices = props.sites.flatMap(({ site, groups }) =>
-  site.status === 'active'
-    ? groups.filter((g) => g.status === 'active').map((g) => ({
+  site.status_type === 'active'
+    ? groups.filter((g) => g.status_type === 'active').map((g) => ({
         value: `${site.site_id}/${g.group_id}`, site, group: g,
-        title: `${hostOf(site.base_url)} · ${g.name} (유효 기간 ${ttlText(g.link_ttl)})`,
+        title: `${hostOf(site.base_url)} · ${g.group_name} (유효 기간 ${ttlText(g.link_ttl)})`,
       }))
     : [],
 )

@@ -25,7 +25,7 @@ type linkRow struct {
 	Code      string `db:"code"`
 	CodeType  string `db:"code_type"`
 	TargetURL string `db:"target_url"`
-	Status    string `db:"status"`
+	Status    string `db:"status_type"`
 	ExpiresAt int64  `db:"expires_at"` // 0 은 만료 없음
 	CreatedAt int64  `db:"created_at"`
 	CreatedBy string `db:"created_by"`
@@ -57,7 +57,7 @@ func fromUnix(v int64) time.Time {
 
 func (q *queries) GetLinkByCode(ctx context.Context, host, code string) (model.Link, error) {
 	r, err := dbs.SelectOne[linkRow](ctx, q.db, `
-SELECT l.link_id, l.site_id, l.group_id, l.code, l.code_type, l.target_url, l.status,
+SELECT l.link_id, l.site_id, l.group_id, l.code, l.code_type, l.target_url, l.status_type,
        COALESCE(l.expires_at, 0) AS expires_at, l.created_at, l.created_by, l.updated_at
   FROM link l JOIN site s ON s.site_id = l.site_id
  WHERE s.host = :host AND l.code = :code`, dbs.P{"host": host, "code": code})
@@ -76,7 +76,7 @@ func (q *queries) InsertSite(ctx context.Context, s model.Site) error {
 		return err
 	}
 	n, err := dbs.Update(ctx, q.db, `
-INSERT INTO site (site_id, name, base_url, host, allowed_domains, status, created_at)
+INSERT INTO site (site_id, site_name, base_url, host, allowed_domains, status_type, created_at)
 VALUES (:site_id, :name, :base_url, :host, :domains, :status, :created_at)
 ON CONFLICT (host) DO NOTHING`, dbs.P{
 		"site_id": s.SiteID, "name": s.Name, "base_url": s.BaseURL, "host": s.Host,
@@ -87,7 +87,7 @@ ON CONFLICT (host) DO NOTHING`, dbs.P{
 
 func (q *queries) InsertGroup(ctx context.Context, g model.Group) error {
 	n, err := dbs.Update(ctx, q.db, `
-INSERT INTO site_group (site_id, group_id, name, link_ttl_sec, status, created_at)
+INSERT INTO site_group (site_id, group_id, group_name, link_ttl_sec, status_type, created_at)
 VALUES (:site_id, :group_id, :name, :ttl, :status, :created_at)
 ON CONFLICT (site_id, group_id) DO NOTHING`, dbs.P{
 		"site_id": g.SiteID, "group_id": g.GroupID, "name": g.Name, "ttl": int64(g.LinkTTL / time.Second),
@@ -102,7 +102,7 @@ func (q *queries) InsertLink(ctx context.Context, l model.Link) error {
 		expires = l.ExpiresAt.Unix()
 	}
 	n, err := dbs.Update(ctx, q.db, `
-INSERT INTO link (link_id, site_id, group_id, code, code_type, target_url, status, expires_at, created_at, created_by, updated_at)
+INSERT INTO link (link_id, site_id, group_id, code, code_type, target_url, status_type, expires_at, created_at, created_by, updated_at)
 VALUES (:link_id, :site_id, :group_id, :code, :code_type, :target_url, :status, :expires_at, :created_at, :created_by, :updated_at)
 ON CONFLICT (site_id, code) DO NOTHING`, dbs.P{
 		"link_id": l.LinkID, "site_id": l.SiteID, "group_id": l.GroupID, "code": l.Code,

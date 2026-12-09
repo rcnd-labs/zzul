@@ -74,10 +74,10 @@ if [ ! -s $DIR/web.key ]; then
   post() { curl -sS --fail-with-body -H "Cookie: $cookie" "$API/admin/api$1" -d "$2"; }
   field() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
 
-  site=$(post /sites "{\"name\":\"로컬\",\"base_url\":\"http://localhost:$WEB_PORT\"}" | field site_id)
-  post "/sites/$site/groups" '{"group_id":"dev","name":"개발","link_ttl":"168h"}' >/dev/null
+  site=$(post /sites "{\"site_name\":\"로컬\",\"base_url\":\"http://localhost:$WEB_PORT\"}" | field site_id)
+  post "/sites/$site/groups" '{"group_id":"dev","group_name":"개발","link_ttl":"168h"}' >/dev/null
   post /links "{\"site_id\":\"$site\",\"group_id\":\"dev\",\"code\":\"hello\",\"target_url\":\"https://example.com/\"}" >/dev/null
-  key=$(post /keys "{\"name\":\"web-dev\",\"permission\":\"resolve\",\"site_id\":\"$site\"}" | field api_key)
+  key=$(post /keys "{\"key_name\":\"web-dev\",\"permission_type\":\"resolve\",\"site_id\":\"$site\"}" | field api_key)
   [ -n "$key" ] || { echo "웹 서버용 키를 만들지 못했습니다. 'make dev-reset' 후 다시 실행하세요." >&2; exit 1; }
   echo "$key" >$DIR/web.key
 fi

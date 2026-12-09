@@ -14,7 +14,7 @@ const route = useRoute()
 const router = useRouter()
 const param = (name: string) => (typeof route.query[name] === 'string' ? (route.query[name] as string) : '')
 
-const filter = computed(() => ({ site_id: param('site_id'), group_id: param('group_id'), status: param('status'), q: param('q') }))
+const filter = computed(() => ({ site_id: param('site_id'), group_id: param('group_id'), status_type: param('status_type'), q: param('q') }))
 const search = ref(filter.value.q)
 function apply(change: Partial<typeof filter.value>) {
   const next = { ...filter.value, ...change }
@@ -68,11 +68,11 @@ const siteItems = computed(() => [
 ])
 const groupItems = computed(() => [
   { value: '', title: '전체' },
-  ...(sites.data.value?.find((s) => s.site.site_id === filter.value.site_id)?.groups ?? []).map((g) => ({ value: g.group_id, title: g.name })),
+  ...(sites.data.value?.find((s) => s.site.site_id === filter.value.site_id)?.groups ?? []).map((g) => ({ value: g.group_id, title: g.group_name })),
 ])
 const statusItems = [{ value: '', title: '전체' }, ...Object.entries(LINK_STATUS).map(([value, v]) => ({ value, title: v.text }))]
 const groupName = (l: Link) =>
-  sites.data.value?.find((s) => s.site.site_id === l.site_id)?.groups.find((g) => g.group_id === l.group_id)?.name ?? l.group_id
+  sites.data.value?.find((s) => s.site.site_id === l.site_id)?.groups.find((g) => g.group_id === l.group_id)?.group_name ?? l.group_id
 const filtered = computed(() => Object.values(filter.value).some(Boolean))
 const creating = ref(false)
 </script>
@@ -93,7 +93,7 @@ const creating = ref(false)
       <v-select :model-value="filter.group_id" :items="groupItems" label="업무 그룹" :disabled="!filter.site_id" @update:model-value="apply({ group_id: $event })" />
     </v-col>
     <v-col cols="2">
-      <v-select :model-value="filter.status" :items="statusItems" label="상태" @update:model-value="apply({ status: $event })" />
+      <v-select :model-value="filter.status_type" :items="statusItems" label="상태" @update:model-value="apply({ status_type: $event })" />
     </v-col>
     <v-col cols="5">
       <v-form @submit.prevent="apply({ q: search.trim() })">
@@ -123,7 +123,7 @@ const creating = ref(false)
               <span v-if="l.purged_at" class="text-medium-emphasis">삭제됨</span>
               <template v-else>{{ shortText(l.target_url) }}</template>
             </td>
-            <td><v-chip size="small" :color="LINK_STATUS[l.status].color">{{ LINK_STATUS[l.status].text }}</v-chip></td>
+            <td><v-chip size="small" :color="LINK_STATUS[l.status_type].color">{{ LINK_STATUS[l.status_type].text }}</v-chip></td>
             <td class="text-no-wrap">{{ l.expires_at ? dateTime(l.expires_at) : '없음' }}</td>
             <td class="text-right">{{ l.clicks.toLocaleString() }}</td>
           </tr>

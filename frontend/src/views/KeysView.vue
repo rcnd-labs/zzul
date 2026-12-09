@@ -23,7 +23,7 @@ function siteName(k: ApiKey) {
 }
 function groupName(k: ApiKey) {
   const s = sites.value.find((v) => v.site.site_id === k.site_id)
-  return k.group_id ? (s?.groups.find((g) => g.group_id === k.group_id)?.name ?? k.group_id) : '전체'
+  return k.group_id ? (s?.groups.find((g) => g.group_id === k.group_id)?.group_name ?? k.group_id) : '전체'
 }
 
 const issuing = ref(false)
@@ -88,10 +88,10 @@ async function revoke() {
       </thead>
       <tbody>
         <tr v-for="k in list.data.value.keys" :key="k.key_id" :class="{ 'text-disabled': k.revoked_at }">
-          <td class="font-weight-bold" style="word-break: break-all">{{ k.name }}</td>
+          <td class="font-weight-bold" style="word-break: break-all">{{ k.key_name }}</td>
           <td>{{ siteName(k) }}</td>
           <td>{{ groupName(k) }}</td>
-          <td>{{ k.permission }}</td>
+          <td>{{ k.permission_type }}</td>
           <td class="text-no-wrap">{{ date(k.created_at) }}</td>
           <td class="text-no-wrap">{{ dateTime(k.last_used_at) }}</td>
           <td class="text-right">
@@ -122,7 +122,7 @@ async function revoke() {
   </v-dialog>
 
   <ConfirmDialog :open="!!revoking" title="키를 폐기할까요?" action="폐기" :busy="busy" :error="failed" @confirm="revoke" @cancel="revoking = undefined">
-    <b>{{ revoking?.name }}</b>
+    <b>{{ revoking?.key_name }}</b>
     <div class="text-medium-emphasis mt-1">이 키를 쓰는 시스템의 요청이 즉시 거부됩니다. 되돌릴 수 없습니다.</div>
   </ConfirmDialog>
 </template>

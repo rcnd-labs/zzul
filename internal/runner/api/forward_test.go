@@ -44,9 +44,9 @@ func TestForwardThroughWeb(t *testing.T) {
 	}
 	c := client{t: t, base: "https://" + r.srv.Addr(), http: &http.Client{Jar: jar, Transport: plain{}}}
 	c.call("POST", "/admin/api/login", `{"id":"admin","password":"correct horse"}`, "", "", 204)
-	siteID := c.call("POST", "/admin/api/sites", `{"name":"s","base_url":"https://s.example.com"}`, "", "", 201)["site_id"].(string)
-	c.call("POST", "/admin/api/sites/"+siteID+"/groups", `{"group_id":"g","name":"g","link_ttl":"1h"}`, "", "", 201)
-	resolveKey := c.call("POST", "/admin/api/keys", `{"name":"r","permission":"resolve"}`, "", "", 201)["api_key"].(string)
+	siteID := c.call("POST", "/admin/api/sites", `{"site_name":"s","base_url":"https://s.example.com"}`, "", "", 201)["site_id"].(string)
+	c.call("POST", "/admin/api/sites/"+siteID+"/groups", `{"group_id":"g","group_name":"g","link_ttl":"1h"}`, "", "", 201)
+	resolveKey := c.call("POST", "/admin/api/keys", `{"key_name":"r","permission_type":"resolve"}`, "", "", 201)["api_key"].(string)
 	linkID := c.call("POST", "/admin/api/links",
 		`{"site_id":"`+siteID+`","group_id":"g","code":"guide","target_url":"https://example.com/g?a=1"}`, "", "", 201)["link_id"].(string)
 
