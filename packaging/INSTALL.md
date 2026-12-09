@@ -69,6 +69,7 @@ echo "ZZUL_ADMIN_SESSION_KEY=$(openssl rand -hex 32)" | sudo tee /etc/zzul/api.e
 | S3 호환 | `s3://<버킷>/zzul` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` 을 `/etc/zzul/api.env` 에 둔다 |
 | 다른 디스크 | `file:///mnt/backup/zzul` | `zzul` 사용자가 쓸 수 있는 경로 |
 
+- **Cloud Storage 는 권한을 먼저 준 뒤 기동한다.** 권한이 없으면 서버는 동작하지만 복제가 되지 않고 `litestream:` 오류(403)가 로그에 쌓인다.
 - 주소에 키를 넣을 수 없다. (기동 시 설정 오류)
 - 설정하지 않으면 백업 없이 동작하며 시작할 때 경고를 남긴다.
 
@@ -128,9 +129,12 @@ curl -I https://s.example.com/<코드>          # 302 Location: 목적지
 
 ```sh
 sudo systemctl stop zzul-api
-sudo -u zzul /opt/zzul/bin/zzul-tool restore --configPath /etc/zzul --configName api --at 2026-01-02T15:04:05+09:00   # --at 을 빼면 최신
+sudo -u zzul sh -c 'cd /var/lib/zzul && /opt/zzul/bin/zzul-tool restore --configPath /etc/zzul --configName api --at 2026-01-02T15:04:05+09:00'   # --at 을 빼면 최신
 sudo systemctl start zzul-api
 ```
+
+- 도구는 **현재 디렉터리의 `.env` 를 읽으므로** `zzul` 사용자가 읽을 수 있는 디렉터리(`/var/lib/zzul`)에서 실행한다. (다른 사용자의 홈 디렉터리에서 실행하면 `open .env: permission denied` 로 실패한다)
+- 링크 100만 건(DB 약 0.4GB)의 복원은 기준 VM 에서 약 40초였다.
 
 - 되돌릴 수 있는 기간은 `replica.retention`(기본 72시간)이다.
 
