@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 VERSION=${VERSION:?"VERSION 이 필요합니다. 예: make dist VERSION=0.5.0"}
 case "$VERSION" in *[!0-9A-Za-z.+-]* | "") echo "VERSION 형식이 잘못되었습니다: $VERSION" >&2; exit 1 ;; esac
 
-common=$(go list -m -f '{{.Dir}}' github.com/gtcheols/rcnd-common)
+common=$(go list -m -f '{{.Dir}}' github.com/rcnd-labs/rcnd-common)
 for repo in . "$common"; do
   if [ -n "$(git -C "$repo" status --porcelain)" ]; then
     echo "커밋하지 않은 변경이 있습니다: $repo" >&2
