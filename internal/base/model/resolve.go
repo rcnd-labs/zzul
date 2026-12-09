@@ -7,3 +7,10 @@ type Resolved struct {
 	TargetURL string
 	ExpiresAt time.Time
 }
+
+// ClickCount 는 웹 서버가 모은 단축 URL 하나의 클릭이다.
+type ClickCount struct {
+	ShortURL      string    `json:"short_url"`
+	Clicks        int64     `json:"clicks"`
+	LastClickedAt time.Time `json:"last_clicked_at"`
+}

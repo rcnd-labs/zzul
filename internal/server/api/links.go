@@ -35,6 +35,7 @@ func toLink(l model.SiteLink, now time.Time) linkResponse {
 		LinkID: l.LinkID, SiteID: l.SiteID, GroupID: l.GroupID, Code: l.Code, ShortURL: l.ShortURL(),
 		CodeType: l.CodeType, Status: l.StatusAt(now), TargetURL: l.TargetURL,
 		CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt, ExpiresAt: optionalTime(l.ExpiresAt),
+		Clicks: l.Clicks, LastClickedAt: optionalTime(l.LastClickedAt), PurgedAt: optionalTime(l.PurgedAt),
 	}
 }
 

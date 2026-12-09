@@ -110,7 +110,7 @@ const creating = ref(false)
     <v-card>
       <v-table>
         <thead>
-          <tr><th>코드</th><th>유형</th><th>업무 그룹</th><th>목적지</th><th>상태</th><th>만료</th></tr>
+          <tr><th>코드</th><th>유형</th><th>업무 그룹</th><th>목적지</th><th>상태</th><th>만료</th><th class="text-right">클릭</th></tr>
         </thead>
         <tbody>
           <tr v-for="l in items" :key="l.link_id">
@@ -119,9 +119,13 @@ const creating = ref(false)
             </td>
             <td class="text-no-wrap">{{ l.code_type === 'alias' ? '지정' : '임의' }}</td>
             <td class="text-no-wrap">{{ groupName(l) }}</td>
-            <td class="text-truncate" style="max-width: 340px">{{ shortText(l.target_url) }}</td>
+            <td class="text-truncate" style="max-width: 300px">
+              <span v-if="l.purged_at" class="text-medium-emphasis">삭제됨</span>
+              <template v-else>{{ shortText(l.target_url) }}</template>
+            </td>
             <td><v-chip size="small" :color="LINK_STATUS[l.status].color">{{ LINK_STATUS[l.status].text }}</v-chip></td>
             <td class="text-no-wrap">{{ l.expires_at ? dateTime(l.expires_at) : '없음' }}</td>
+            <td class="text-right">{{ l.clicks.toLocaleString() }}</td>
           </tr>
         </tbody>
       </v-table>

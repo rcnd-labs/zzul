@@ -38,10 +38,13 @@ func New(d Deps) http.Handler {
 		if misses.Exceeded(ip) {
 			return show(c, http.StatusTooManyRequests, unavailable)
 		}
-		target, err := d.Forward.Target(r.Context(), host(r, d.TrustForwardedHost), r.URL.Path)
+		found, err := d.Forward.Target(r.Context(), host(r, d.TrustForwardedHost), r.URL.Path)
 		if err == nil {
 			c.Response().Header().Set("Cache-Control", "no-store") // 중지·변경이 바로 반영되게 한다
-			http.Redirect(c.Response(), r, target, http.StatusFound)
+			http.Redirect(c.Response(), r, found.Target, http.StatusFound)
+			if r.Method == http.MethodGet {
+				d.Forward.Click(found.ShortURL)
+			}
 			return nil
 		}
 		code := model.CodeInternal

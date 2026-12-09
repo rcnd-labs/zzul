@@ -26,6 +26,7 @@ const (
 	KeyRandomLength    = "code.random_length"
 	KeyReserved        = "code.reserved"
 	KeyMinTTL          = "link.min_ttl"
+	KeyLinkRetention   = "link.retention"
 	KeySessionTTL      = "admin.session_ttl"
 	KeySessionKey      = "admin.session_key"
 	KeyAccounts        = "admin.accounts"
@@ -38,6 +39,11 @@ const (
 	KeyTrustForwardedHost = "trust_forwarded_host"
 	KeyTrustedProxyHops   = "trusted_proxy_hops"
 	KeyNotFoundPerMinute  = "rate_limit.not_found_per_minute"
+	KeyCacheTTL           = "cache.ttl"
+	KeyCacheNegativeTTL   = "cache.negative_ttl"
+	KeyCacheMaxEntries    = "cache.max_entries"
+	KeyReportInterval     = "click.report_interval"
+	KeyMaxPending         = "click.max_pending"
 	EnvAPIKey             = "ZZUL_API_KEY"
 )
 
@@ -56,6 +62,16 @@ const (
 	DefaultSessionTTL = 12 * time.Hour
 
 	DefaultFlushInterval = time.Minute
+
+	DefaultLinkRetention = 90 * 24 * time.Hour
+	MinLinkRetention     = 24 * time.Hour
+	MaxLinkRetention     = 365 * 24 * time.Hour
+
+	DefaultCacheTTL         = 30 * time.Second
+	DefaultCacheNegativeTTL = 10 * time.Second
+	DefaultCacheMaxEntries  = 10000
+	DefaultReportInterval   = 30 * time.Second
+	DefaultMaxPending       = 10000
 
 	DefaultSyncInterval = time.Second
 	DefaultLagWarn      = time.Minute
@@ -82,7 +98,8 @@ type APIConfig struct {
 	Reserved     []string
 	MinTTL       time.Duration
 
-	FlushInterval time.Duration // 모아 둔 값(키 사용 시각)을 저장하는 간격
+	LinkRetention time.Duration // 만료·중지한 링크의 목적지와 이력을 지우기까지의 기간
+	FlushInterval time.Duration // 모아 둔 값(클릭, 키 사용 시각)을 저장하는 간격
 
 	SessionTTL time.Duration
 	SessionKey string
@@ -100,6 +117,12 @@ type WebConfig struct {
 	TrustForwardedHost bool
 	TrustedProxyHops   int
 	NotFoundPerMinute  int // 0 이면 제한하지 않는다
+
+	CacheTTL         time.Duration // 0 이면 캐시하지 않는다
+	CacheNegativeTTL time.Duration // 없음·중지·만료의 보관 시간
+	CacheMaxEntries  int
+	ReportInterval   time.Duration // 모은 클릭을 보내는 간격
+	MaxPending       int           // 보내지 못한 단축 URL 의 상한
 }
 
 // LoadAPI 는 로딩된 설정에서 APIConfig 를 만들고 검증한다.
@@ -148,6 +171,9 @@ func read(base *apps.BaseAppConf) (*APIConfig, error) {
 	if c.SessionTTL, err = duration(KeySessionTTL, DefaultSessionTTL); err != nil {
 		return c, err
 	}
+	if c.LinkRetention, err = duration(KeyLinkRetention, DefaultLinkRetention); err != nil {
+		return c, err
+	}
 	for _, a := range apps.GetConfMaps(KeyAccounts) {
 		id, _ := a["id"].(string)
 		hash, _ := a["password_hash"].(string)
@@ -173,9 +199,21 @@ func LoadWeb(base *apps.BaseAppConf) (*WebConfig, error) {
 		TrustForwardedHost: apps.GetConfBool(KeyTrustForwardedHost, false),
 		TrustedProxyHops:   apps.GetConfInt(KeyTrustedProxyHops, DefaultTrustedProxyHops),
 		NotFoundPerMinute:  apps.GetConfInt(KeyNotFoundPerMinute, DefaultNotFoundPerMinute),
+
+		CacheMaxEntries: apps.GetConfInt(KeyCacheMaxEntries, DefaultCacheMaxEntries),
+		MaxPending:      apps.GetConfInt(KeyMaxPending, DefaultMaxPending),
 	}
 	var err error
 	if c.APITimeout, err = duration(KeyAPITimeout, DefaultAPITimeout); err != nil {
+		return c, err
+	}
+	if c.CacheTTL, err = duration(KeyCacheTTL, DefaultCacheTTL); err != nil {
+		return c, err
+	}
+	if c.CacheNegativeTTL, err = duration(KeyCacheNegativeTTL, DefaultCacheNegativeTTL); err != nil {
+		return c, err
+	}
+	if c.ReportInterval, err = duration(KeyReportInterval, DefaultReportInterval); err != nil {
 		return c, err
 	}
 	return c, c.Validate()
@@ -194,6 +232,9 @@ func (c *APIConfig) Validate() error {
 	}
 	if c.FlushInterval < time.Second {
 		return fmt.Errorf("config: %s must be 1s or longer", KeyFlushInterval)
+	}
+	if c.LinkRetention < MinLinkRetention || c.LinkRetention > MaxLinkRetention {
+		return fmt.Errorf("config: %s must be 24h to 8760h", KeyLinkRetention)
 	}
 	if len(c.Accounts) > 0 {
 		if len(c.SessionKey) < minSessionKeyLength {
@@ -266,6 +307,12 @@ func (c *WebConfig) Validate() error {
 	}
 	if c.TrustedProxyHops < 0 || c.NotFoundPerMinute < 0 {
 		return fmt.Errorf("config: %s and %s must not be negative", KeyTrustedProxyHops, KeyNotFoundPerMinute)
+	}
+	if c.CacheTTL < 0 || c.CacheNegativeTTL < 0 || c.CacheMaxEntries < 1 {
+		return fmt.Errorf("config: %s and %s must not be negative, %s must be positive", KeyCacheTTL, KeyCacheNegativeTTL, KeyCacheMaxEntries)
+	}
+	if c.ReportInterval < time.Second || c.MaxPending < 1 {
+		return fmt.Errorf("config: %s must be 1s or longer, %s must be positive", KeyReportInterval, KeyMaxPending)
 	}
 	return validateCommon(c.AppID, c.Listen)
 }

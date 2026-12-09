@@ -12,4 +12,6 @@ type Client interface {
 	// Resolve 는 단축 URL 을 복원한다. 링크가 없음·중지·만료이면 그 코드의 model.Error 이고,
 	// 그 밖의 실패는 다른 오류이다.
 	Resolve(ctx context.Context, shortURL string) (model.Resolved, error)
+	// ReportClicks 는 모은 클릭을 보낸다. 한 번에 1,000건까지이다.
+	ReportClicks(ctx context.Context, items []model.ClickCount) error
 }

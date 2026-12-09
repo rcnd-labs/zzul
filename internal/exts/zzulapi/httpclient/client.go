@@ -2,6 +2,7 @@
 package httpclient
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -46,19 +47,11 @@ func (c *Client) Resolve(ctx context.Context, shortURL string) (model.Resolved, 
 	if err != nil {
 		return model.Resolved{}, errors.New("zzulapi: invalid api url")
 	}
-	req.Header.Set("Authorization", "Bearer "+c.key)
-	req.Header.Set("X-Zzul-Web-Id", c.webID)
-	res, err := c.http.Do(req)
+	res, err := c.do(req)
 	if err != nil {
-		if ue, ok := errors.AsType[*url.Error](err); ok {
-			err = ue.Err // 요청 주소는 로그에 남기지 않는다
-		}
 		return model.Resolved{}, fmt.Errorf("zzulapi: resolve: %w", err)
 	}
-	defer func() {
-		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, maxResponse)) // 연결 재사용
-		_ = res.Body.Close()
-	}()
+	defer drain(res)
 
 	var body struct {
 		TargetURL string          `json:"target_url"`
@@ -82,4 +75,42 @@ func (c *Client) Resolve(ctx context.Context, shortURL string) (model.Resolved, 
 	}
 	// API 가 아닌 응답(잘못된 api.url 의 404 등)을 없는 링크로 보지 않는다.
 	return model.Resolved{}, fmt.Errorf("zzulapi: resolve: status %d", res.StatusCode)
+}
+
+// ReportClicks 는 ReportClicks 를 부른다.
+func (c *Client) ReportClicks(ctx context.Context, items []model.ClickCount) error {
+	body, err := json.Marshal(map[string]any{"items": items})
+	if err != nil {
+		return fmt.Errorf("zzulapi: report clicks: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/v1/clicks", bytes.NewReader(body))
+	if err != nil {
+		return errors.New("zzulapi: invalid api url")
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := c.do(req)
+	if err != nil {
+		return fmt.Errorf("zzulapi: report clicks: %w", err)
+	}
+	defer drain(res)
+	if res.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("zzulapi: report clicks: status %d", res.StatusCode)
+	}
+	return nil
+}
+
+// do 는 키와 웹 서버 ID 를 붙여 보낸다. 오류에 요청 주소를 남기지 않는다.
+func (c *Client) do(req *http.Request) (*http.Response, error) {
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	req.Header.Set("X-Zzul-Web-Id", c.webID)
+	res, err := c.http.Do(req)
+	if ue, ok := errors.AsType[*url.Error](err); ok {
+		err = ue.Err
+	}
+	return res, err
+}
+
+func drain(res *http.Response) {
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, maxResponse)) // 연결 재사용
+	_ = res.Body.Close()
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
 	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
 	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
+	"github.com/gtcheols/rcnd-zzul/internal/service/click"
 	"github.com/gtcheols/rcnd-zzul/internal/service/link"
 	"github.com/gtcheols/rcnd-zzul/internal/service/status"
 )
@@ -37,6 +38,7 @@ type Deps struct {
 	Keys     *auth.Keys
 	Sessions *auth.Sessions
 	Status   *status.Service
+	Clicks   *click.Service
 	Web      fs.FS // 빌드한 관리자 화면. 없으면 화면을 제공하지 않는다
 }
 
@@ -67,6 +69,7 @@ var statuses = map[model.ErrorCode]int{
 	model.CodeAlreadyExists:    http.StatusConflict,
 	model.CodeGroupDisabled:    http.StatusConflict,
 	model.CodeTargetImmutable:  http.StatusConflict,
+	model.CodeLinkPurged:       http.StatusConflict,
 	model.CodeLinkExpired:      http.StatusGone,
 	model.CodeLinkDisabled:     http.StatusGone,
 	model.CodeRateLimited:      http.StatusTooManyRequests,
