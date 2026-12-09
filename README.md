@@ -42,8 +42,6 @@ make run-web   # config/web.yaml
 curl http://127.0.0.1:8080/health/check
 ```
 
-- `experiments/` : 설계 확인용 시험. 제품 코드가 아니다.
-
 ## 관리 API 와 링크 API 사용 예
 
 관리 화면이 없는 동안 사이트·업무 그룹·API 키는 관리 API(`/admin/api`)로 등록한다. `jq` 가 필요하다.
