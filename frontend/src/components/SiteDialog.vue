@@ -8,11 +8,11 @@ import ConfirmDialog from './ConfirmDialog.vue'
 const props = defineProps<{ site?: Site; links: number }>()
 const emit = defineEmits<{ saved: []; close: [] }>()
 
-const name = ref(props.site?.name ?? '')
+const name = ref(props.site?.site_name ?? '')
 const baseUrl = ref(props.site?.base_url ?? '')
 // 한 줄에 하나. 쉼표로 이어 붙여 넣어도 된다.
 const domains = ref(props.site?.allowed_domains.join('\n') ?? '')
-const enabled = ref(props.site?.status !== 'disabled')
+const enabled = ref(props.site?.status_type !== 'disabled')
 const busy = ref(false)
 const failed = ref<unknown>()
 const confirming = ref(false)
@@ -36,11 +36,11 @@ async function save() {
   busy.value = true
   failed.value = undefined
   const input = {
-    name: name.value.trim(), base_url: baseUrl.value.trim(),
+    site_name: name.value.trim(), base_url: baseUrl.value.trim(),
     allowed_domains: domains.value.split(/[\s,]+/).filter(Boolean),
   }
   try {
-    if (props.site) await api.updateSite(props.site.site_id, { ...input, status: enabled.value ? 'active' : 'disabled' })
+    if (props.site) await api.updateSite(props.site.site_id, { ...input, status_type: enabled.value ? 'active' : 'disabled' })
     else await api.createSite(input)
     emit('saved')
   } catch (e) {

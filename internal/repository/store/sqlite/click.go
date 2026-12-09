@@ -16,7 +16,7 @@ ON CONFLICT (link_id) DO UPDATE SET clicks = clicks + excluded.clicks,
 }
 
 // purgeable 은 정리 대상의 조건이다. 만료 시각이나 중지한 시각이 :cutoff 이전이다.
-const purgeable = `purged_at IS NULL AND (expires_at <= :cutoff OR (status = 'disabled' AND disabled_at <= :cutoff))`
+const purgeable = `purged_at IS NULL AND (expires_at <= :cutoff OR (status_type = 'disabled' AND disabled_at <= :cutoff))`
 
 func (q *queries) SelectPurgeable(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error) {
 	rows, err := dbs.Select[struct {

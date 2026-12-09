@@ -43,16 +43,16 @@ func (s *Service) newID() string {
 	return ulid.MustNew(ulid.Timestamp(s.clk.Now()), ulid.DefaultEntropy()).String()
 }
 
-func checkName(name string) error {
+func checkName(field, name string) error {
 	if strings.TrimSpace(name) == "" || utf8.RuneCountInString(name) > maxNameLength {
-		return bad("name is required, up to 100 characters")
+		return bad(field + " is required, up to 100 characters")
 	}
 	return nil
 }
 
 func checkStatus(st model.Status) error {
 	if st != model.StatusActive && st != model.StatusDisabled {
-		return bad("status must be active or disabled")
+		return bad("status_type must be active or disabled")
 	}
 	return nil
 }
@@ -102,7 +102,7 @@ func parseDomains(in []string) ([]string, error) {
 
 // CreateSite 는 사이트를 등록한다.
 func (s *Service) CreateSite(ctx context.Context, name, baseURL string, allowedDomains []string) (model.Site, error) {
-	if err := checkName(name); err != nil {
+	if err := checkName("site_name", name); err != nil {
 		return model.Site{}, err
 	}
 	base, host, err := parseBaseURL(baseURL)
@@ -137,7 +137,7 @@ func (s *Service) UpdateSite(ctx context.Context, siteID string,
 			return err
 		}
 		if name != nil {
-			if err := checkName(*name); err != nil {
+			if err := checkName("site_name", *name); err != nil {
 				return err
 			}
 			site.Name = *name
@@ -168,7 +168,7 @@ func (s *Service) CreateGroup(ctx context.Context, siteID, groupID, name string,
 	if !groupIDPattern.MatchString(groupID) {
 		return model.Group{}, bad("group_id must be 1 to 64 characters of A-Z a-z 0-9 - _")
 	}
-	if err := checkName(name); err != nil {
+	if err := checkName("group_name", name); err != nil {
 		return model.Group{}, err
 	}
 	if err := s.checkTTL(ttl); err != nil {
@@ -224,7 +224,7 @@ func (s *Service) UpdateGroup(ctx context.Context, siteID, groupID string,
 			return err
 		}
 		if name != nil {
-			if err := checkName(*name); err != nil {
+			if err := checkName("group_name", *name); err != nil {
 				return err
 			}
 			g.Name = *name
@@ -248,12 +248,12 @@ func (s *Service) UpdateGroup(ctx context.Context, siteID, groupID string,
 
 // CreateKey 는 API 키를 발급한다. 원문(token)은 이때만 알 수 있다.
 func (s *Service) CreateKey(ctx context.Context, name string, perm model.Permission, siteID, groupID string) (key model.APIKey, token string, err error) {
-	if err := checkName(name); err != nil {
+	if err := checkName("key_name", name); err != nil {
 		return key, "", err
 	}
 	switch {
 	case perm != model.PermissionWrite && perm != model.PermissionResolve:
-		return key, "", bad("permission must be write or resolve")
+		return key, "", bad("permission_type must be write or resolve")
 	case perm == model.PermissionWrite && siteID == "":
 		return key, "", bad("a write key needs site_id")
 	case perm == model.PermissionResolve && groupID != "":

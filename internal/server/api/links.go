@@ -13,7 +13,7 @@ import (
 )
 
 type historyBody struct {
-	Action    model.Action `json:"action"`
+	Action    model.Action `json:"action_type"`
 	OldValue  string       `json:"old_value"`
 	NewValue  string       `json:"new_value"`
 	Actor     string       `json:"actor"`
@@ -130,7 +130,7 @@ func registerLinks(get, post, put route, base string, d Deps, auth func(func(*ec
 	get(base, auth(func(c *echo.Context, who link.Caller) error {
 		req := link.ListRequest{
 			SiteID: c.QueryParam("site_id"), GroupID: c.QueryParam("group_id"),
-			Status: model.Status(c.QueryParam("status")), Query: c.QueryParam("q"), Cursor: c.QueryParam("cursor"),
+			Status: model.Status(c.QueryParam("status_type")), Query: c.QueryParam("q"), Cursor: c.QueryParam("cursor"),
 		}
 		if s := c.QueryParam("limit"); s != "" {
 			n, err := strconv.Atoi(s)
