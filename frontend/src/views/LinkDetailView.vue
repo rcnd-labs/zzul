@@ -26,8 +26,8 @@ void page.load()
 
 const owner = computed(() => page.data.value?.sites.find((s) => s.site.site_id === link.value?.site_id))
 const group = computed(() => owner.value?.groups.find((g) => g.group_id === link.value?.group_id))
-const blocked = computed(() => owner.value?.site.status === 'disabled' || group.value?.status === 'disabled')
-const keyName = (keyId: string) => page.data.value?.keys.find((k) => k.key_id === keyId)?.name
+const blocked = computed(() => owner.value?.site.status_type === 'disabled' || group.value?.status_type === 'disabled')
+const keyName = (keyId: string) => page.data.value?.keys.find((k) => k.key_id === keyId)?.key_name
 const ACTIONS = { target: '목적지 변경', disable: '중지', enable: '재개' }
 
 const asking = ref<'target' | 'disable'>()
@@ -61,14 +61,14 @@ async function change(fn: () => Promise<LinkDetail>) {
   <template v-else>
     <div class="d-flex flex-wrap align-center ga-3 mt-3">
       <h1 class="text-title-large text-mono" style="word-break: break-all">{{ shortText(link.short_url) }}</h1>
-      <v-chip size="small" :color="LINK_STATUS[link.status].color">{{ LINK_STATUS[link.status].text }}</v-chip>
+      <v-chip size="small" :color="LINK_STATUS[link.status_type].color">{{ LINK_STATUS[link.status_type].text }}</v-chip>
       <CopyButton :text="link.short_url" />
       <v-spacer />
-      <v-btn v-if="link.status === 'active' && !link.purged_at" variant="outlined" color="error" @click="ask('disable')">중지</v-btn>
-      <v-btn v-if="link.status === 'disabled' && !link.purged_at" color="primary" :loading="busy" @click="change(() => api.setEnabled(linkId, true))">재개</v-btn>
+      <v-btn v-if="link.status_type === 'active' && !link.purged_at" variant="outlined" color="error" @click="ask('disable')">중지</v-btn>
+      <v-btn v-if="link.status_type === 'disabled' && !link.purged_at" color="primary" :loading="busy" @click="change(() => api.setEnabled(linkId, true))">재개</v-btn>
     </div>
     <div class="text-medium-emphasis my-3">
-      {{ link.code_type === 'alias' ? '지정' : '임의' }} 코드 · {{ group?.name ?? link.group_id }} · 만료
+      {{ link.code_type === 'alias' ? '지정' : '임의' }} 코드 · {{ group?.group_name ?? link.group_id }} · 만료
       {{ link.expires_at ? dateTime(link.expires_at) : '없음' }} · 생성 {{ dateTime(link.created_at) }} · 클릭 {{ link.clicks.toLocaleString() }}<template v-if="link.last_clicked_at"> (마지막 {{ dateTime(link.last_clicked_at) }})</template>
     </div>
     <v-alert v-if="blocked" type="warning" variant="tonal" class="mb-4">사이트 또는 업무 그룹이 중지되어 이 주소는 열리지 않습니다.</v-alert>
@@ -98,9 +98,9 @@ async function change(fn: () => Promise<LinkDetail>) {
         <tbody>
           <tr v-for="(h, i) in link.history" :key="i">
             <td class="text-no-wrap">{{ dateTime(h.changed_at) }}</td>
-            <td class="text-no-wrap">{{ ACTIONS[h.action] }}</td>
-            <td style="word-break: break-all">{{ h.action === 'target' ? shortText(h.old_value) : '' }}</td>
-            <td style="word-break: break-all">{{ h.action === 'target' ? shortText(h.new_value) : '' }}</td>
+            <td class="text-no-wrap">{{ ACTIONS[h.action_type] }}</td>
+            <td style="word-break: break-all">{{ h.action_type === 'target' ? shortText(h.old_value) : '' }}</td>
+            <td style="word-break: break-all">{{ h.action_type === 'target' ? shortText(h.new_value) : '' }}</td>
             <td class="text-no-wrap">{{ actorText(h.actor, keyName) }}</td>
           </tr>
         </tbody>

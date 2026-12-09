@@ -84,22 +84,22 @@ func TestRegisterCreateResolve(t *testing.T) {
 	c.call("POST", "/admin/api/login", `{"id":"admin","password":"nope"}`, "", "", 401)
 	c.call("POST", "/admin/api/login", `{"id":"admin","password":"correct horse"}`, "", "", 204)
 
-	siteBody := `{"name":"main","base_url":"https://S.example.com/"}`
+	siteBody := `{"site_name":"main","base_url":"https://S.example.com/"}`
 	c.call("POST", "/admin/api/sites", siteBody, "", "https://evil.test", 403)
 	site := c.call("POST", "/admin/api/sites", siteBody, "", "", 201)
 	c.call("POST", "/admin/api/sites", siteBody, "", "", 409)
 	siteID := site["site_id"].(string)
 	groups := "/admin/api/sites/" + siteID + "/groups"
-	c.call("POST", groups, `{"group_id":"notice","name":"n","link_ttl":"72h"}`, "", "", 201)
-	c.call("POST", groups, `{"group_id":"notice","name":"n","link_ttl":"72h"}`, "", "", 409)
-	c.call("POST", groups, `{"group_id":"short","name":"n","link_ttl":"1m"}`, "", "", 400)
+	c.call("POST", groups, `{"group_id":"notice","group_name":"n","link_ttl":"72h"}`, "", "", 201)
+	c.call("POST", groups, `{"group_id":"notice","group_name":"n","link_ttl":"72h"}`, "", "", 409)
+	c.call("POST", groups, `{"group_id":"short","group_name":"n","link_ttl":"1m"}`, "", "", 400)
 
 	newKey := func(body string) (string, string) {
 		k := c.call("POST", "/admin/api/keys", body, "", "", 201)
 		return k["api_key"].(string), k["key_id"].(string)
 	}
-	write, writeID := newKey(`{"name":"w","permission":"write","site_id":"` + siteID + `"}`)
-	resolve, _ := newKey(`{"name":"r","permission":"resolve"}`)
+	write, writeID := newKey(`{"key_name":"w","permission_type":"write","site_id":"` + siteID + `"}`)
+	resolve, _ := newKey(`{"key_name":"r","permission_type":"resolve"}`)
 
 	create := `{"group_id":"notice","target_url":"https://example.com/e?u=abc"}`
 	c.call("POST", "/v1/links", create, "", "", 401)
@@ -158,7 +158,7 @@ func TestRegisterCreateResolve(t *testing.T) {
 	c.call("GET", one, "", resolve, "", 403)
 	c.call("PUT", one+"/target", `{"target_url":"https://example.com/p2"}`, write, "", 200)
 	c.call("PUT", "/v1/links/"+made["link_id"].(string)+"/target", `{"target_url":"https://example.com"}`, write, "", 409)
-	if got := c.call("POST", one+"/disable", "", write, "", 200); got["status"] != "disabled" || len(got["history"].([]any)) != 2 {
+	if got := c.call("POST", one+"/disable", "", write, "", 200); got["status_type"] != "disabled" || len(got["history"].([]any)) != 2 {
 		t.Fatalf("disable: %v", got)
 	}
 	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 410)
@@ -186,14 +186,14 @@ func TestRegisterCreateResolve(t *testing.T) {
 	c.call("PATCH", sitePath, `{"base_url":"https://go.example.com"}`, "", "", 200)
 	c.call("GET", resolveURL("https://go.example.com/summer-sale"), "", resolve, "", 200)
 	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 404)
-	c.call("POST", "/admin/api/sites", `{"name":"o","base_url":"https://go.example.com"}`, "", "", 409)
-	other := c.call("POST", "/admin/api/sites", `{"name":"o","base_url":"https://other.example.com"}`, "", "", 201)
+	c.call("POST", "/admin/api/sites", `{"site_name":"o","base_url":"https://go.example.com"}`, "", "", 409)
+	other := c.call("POST", "/admin/api/sites", `{"site_name":"o","base_url":"https://other.example.com"}`, "", "", 201)
 	c.call("PATCH", "/admin/api/sites/"+other["site_id"].(string), `{"base_url":"https://go.example.com"}`, "", "", 409)
 	c.call("PATCH", sitePath, `{"base_url":"https://s.example.com/path"}`, "", "", 400)
 	c.call("PATCH", sitePath, `{"base_url":"https://s.example.com"}`, "", "", 200)
 	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 200)
 
-	c.call("PATCH", groups+"/notice", `{"status":"disabled"}`, "", "", 200)
+	c.call("PATCH", groups+"/notice", `{"status_type":"disabled"}`, "", "", 200)
 	c.call("GET", resolveURL("https://s.example.com/summer-sale"), "", resolve, "", 410)
 	c.call("POST", "/v1/links", create, write, "", 409)
 

@@ -25,7 +25,7 @@ const siteItems = computed(() => [
 ])
 const groupItems = computed(() => [
   { value: '', title: '전체' },
-  ...(props.sites.find((s) => s.site.site_id === siteId.value)?.groups ?? []).map((g) => ({ value: g.group_id, title: g.name })),
+  ...(props.sites.find((s) => s.site.site_id === siteId.value)?.groups ?? []).map((g) => ({ value: g.group_id, title: g.group_name })),
 ])
 watch([permission, siteId], () => {
   groupId.value = ''
@@ -39,7 +39,7 @@ async function issue() {
   failed.value = undefined
   try {
     const k = await api.createKey({
-      name: name.value.trim(), permission: permission.value, site_id: siteId.value, group_id: groupId.value,
+      key_name: name.value.trim(), permission_type: permission.value, site_id: siteId.value, group_id: groupId.value,
     })
     emit('issued', k.api_key)
   } catch (e) {

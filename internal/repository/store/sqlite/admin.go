@@ -14,11 +14,11 @@ import (
 
 type siteRow struct {
 	SiteID         string `db:"site_id"`
-	Name           string `db:"name"`
+	Name           string `db:"site_name"`
 	BaseURL        string `db:"base_url"`
 	Host           string `db:"host"`
 	AllowedDomains string `db:"allowed_domains"`
-	Status         string `db:"status"`
+	Status         string `db:"status_type"`
 	CreatedAt      int64  `db:"created_at"`
 }
 
@@ -34,9 +34,9 @@ func (r siteRow) model() (model.Site, error) {
 type groupRow struct {
 	SiteID    string `db:"site_id"`
 	GroupID   string `db:"group_id"`
-	Name      string `db:"name"`
+	Name      string `db:"group_name"`
 	TTLSec    int64  `db:"link_ttl_sec"`
-	Status    string `db:"status"`
+	Status    string `db:"status_type"`
 	CreatedAt int64  `db:"created_at"`
 }
 
@@ -48,10 +48,10 @@ func (r groupRow) model() model.Group {
 type keyRow struct {
 	KeyID      string `db:"key_id"`
 	Hash       []byte `db:"key_hash"`
-	Name       string `db:"name"`
+	Name       string `db:"key_name"`
 	SiteID     string `db:"site_id"`
 	GroupID    string `db:"group_id"`
-	Permission string `db:"permission"`
+	Permission string `db:"permission_type"`
 	CreatedAt  int64  `db:"created_at"`
 	RevokedAt  int64  `db:"revoked_at"`
 	LastUsedAt int64  `db:"last_used_at"`
@@ -64,10 +64,10 @@ func (r keyRow) model() model.APIKey {
 }
 
 const (
-	selectSite  = `SELECT site_id, name, base_url, host, allowed_domains, status, created_at FROM site`
-	selectGroup = `SELECT site_id, group_id, name, link_ttl_sec, status, created_at FROM site_group`
-	selectKey   = `SELECT key_id, key_hash, name, COALESCE(site_id, '') AS site_id, COALESCE(group_id, '') AS group_id,
-       permission, created_at, COALESCE(revoked_at, 0) AS revoked_at, COALESCE(last_used_at, 0) AS last_used_at FROM api_key`
+	selectSite  = `SELECT site_id, site_name, base_url, host, allowed_domains, status_type, created_at FROM site`
+	selectGroup = `SELECT site_id, group_id, group_name, link_ttl_sec, status_type, created_at FROM site_group`
+	selectKey   = `SELECT key_id, key_hash, key_name, COALESCE(site_id, '') AS site_id, COALESCE(group_id, '') AS group_id,
+       permission_type, created_at, COALESCE(revoked_at, 0) AS revoked_at, COALESCE(last_used_at, 0) AS last_used_at FROM api_key`
 )
 
 // getOne 은 한 행을 읽는다. 없으면 model.ErrNotFound 이다.
@@ -184,13 +184,13 @@ func (q *queries) UpdateSite(ctx context.Context, s model.Site) error {
 	case err != nil && !errors.Is(err, model.ErrNotFound):
 		return err
 	}
-	return q.exec(ctx, "update site", `UPDATE site SET name = :name, base_url = :base_url, host = :host,
-       allowed_domains = :domains, status = :status WHERE site_id = :id`, dbs.P{"id": s.SiteID, "name": s.Name,
+	return q.exec(ctx, "update site", `UPDATE site SET site_name = :name, base_url = :base_url, host = :host,
+       allowed_domains = :domains, status_type = :status WHERE site_id = :id`, dbs.P{"id": s.SiteID, "name": s.Name,
 		"base_url": s.BaseURL, "host": s.Host, "domains": domains, "status": string(s.Status)})
 }
 
 func (q *queries) UpdateGroup(ctx context.Context, g model.Group) error {
-	return q.exec(ctx, "update group", `UPDATE site_group SET name = :name, link_ttl_sec = :ttl, status = :status
+	return q.exec(ctx, "update group", `UPDATE site_group SET group_name = :name, link_ttl_sec = :ttl, status_type = :status
  WHERE site_id = :site AND group_id = :grp`, dbs.P{"site": g.SiteID, "grp": g.GroupID, "name": g.Name,
 		"ttl": int64(g.LinkTTL / time.Second), "status": string(g.Status)})
 }
@@ -204,7 +204,7 @@ func nullable(s string) any {
 
 func (q *queries) InsertKey(ctx context.Context, k model.APIKey) error {
 	return q.exec(ctx, "insert key", `
-INSERT INTO api_key (key_id, key_hash, name, site_id, group_id, permission, created_at)
+INSERT INTO api_key (key_id, key_hash, key_name, site_id, group_id, permission_type, created_at)
 VALUES (:id, :hash, :name, :site, :grp, :permission, :created_at)`, dbs.P{"id": k.KeyID, "hash": k.Hash,
 		"name": k.Name, "site": nullable(k.SiteID), "grp": nullable(k.GroupID),
 		"permission": string(k.Permission), "created_at": unix(k.CreatedAt)})

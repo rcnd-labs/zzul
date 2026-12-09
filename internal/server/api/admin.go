@@ -21,10 +21,10 @@ const (
 
 type siteBody struct {
 	SiteID    string       `json:"site_id"`
-	Name      string       `json:"name"`
+	Name      string       `json:"site_name"`
 	BaseURL   string       `json:"base_url"`
 	Domains   []string     `json:"allowed_domains"`
-	Status    model.Status `json:"status"`
+	Status    model.Status `json:"status_type"`
 	CreatedAt time.Time    `json:"created_at"`
 }
 
@@ -36,9 +36,9 @@ func toSite(s model.Site) siteBody {
 type groupBody struct {
 	SiteID    string       `json:"site_id"`
 	GroupID   string       `json:"group_id"`
-	Name      string       `json:"name"`
+	Name      string       `json:"group_name"`
 	LinkTTL   string       `json:"link_ttl"`
-	Status    model.Status `json:"status"`
+	Status    model.Status `json:"status_type"`
 	CreatedAt time.Time    `json:"created_at"`
 	LinkCount *int         `json:"link_count,omitempty"` // 목록에 counts=true 일 때만 담는다
 }
@@ -50,8 +50,8 @@ func toGroup(g model.Group) groupBody {
 
 type keyBody struct {
 	KeyID      string           `json:"key_id"`
-	Name       string           `json:"name"`
-	Permission model.Permission `json:"permission"`
+	Name       string           `json:"key_name"`
+	Permission model.Permission `json:"permission_type"`
 	SiteID     string           `json:"site_id"`
 	GroupID    string           `json:"group_id"`
 	CreatedAt  time.Time        `json:"created_at"`
@@ -175,7 +175,7 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 	g.POST("/sites", private(func(c *echo.Context) error {
 		var req struct {
-			Name    string   `json:"name"`
+			Name    string   `json:"site_name"`
 			BaseURL string   `json:"base_url"`
 			Domains []string `json:"allowed_domains"`
 		}
@@ -190,10 +190,10 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 	g.PATCH("/sites/:siteId", private(func(c *echo.Context) error {
 		var req struct {
-			Name    *string       `json:"name"`
+			Name    *string       `json:"site_name"`
 			BaseURL *string       `json:"base_url"`
 			Domains *[]string     `json:"allowed_domains"`
-			Status  *model.Status `json:"status"`
+			Status  *model.Status `json:"status_type"`
 		}
 		if err := decode(c, &req); err != nil {
 			return err
@@ -223,7 +223,7 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	g.POST("/sites/:siteId/groups", private(func(c *echo.Context) error {
 		var req struct {
 			GroupID string `json:"group_id"`
-			Name    string `json:"name"`
+			Name    string `json:"group_name"`
 			LinkTTL string `json:"link_ttl"`
 		}
 		if err := decode(c, &req); err != nil {
@@ -241,9 +241,9 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 	g.PATCH("/sites/:siteId/groups/:groupId", private(func(c *echo.Context) error {
 		var req struct {
-			Name    *string       `json:"name"`
+			Name    *string       `json:"group_name"`
 			LinkTTL *string       `json:"link_ttl"`
-			Status  *model.Status `json:"status"`
+			Status  *model.Status `json:"status_type"`
 		}
 		if err := decode(c, &req); err != nil {
 			return err
@@ -268,8 +268,8 @@ func registerAdmin(e *echo.Echo, d Deps) {
 	}))
 	g.POST("/keys", private(func(c *echo.Context) error {
 		var req struct {
-			Name       string           `json:"name"`
-			Permission model.Permission `json:"permission"`
+			Name       string           `json:"key_name"`
+			Permission model.Permission `json:"permission_type"`
 			SiteID     string           `json:"site_id"`
 			GroupID    string           `json:"group_id"`
 		}

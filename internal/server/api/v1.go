@@ -26,7 +26,7 @@ type linkResponse struct {
 	Code      string         `json:"code"`
 	ShortURL  string         `json:"short_url"`
 	CodeType  model.CodeType `json:"code_type"`
-	Status    model.Status   `json:"status"`
+	Status    model.Status   `json:"status_type"`
 	TargetURL string         `json:"target_url"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`

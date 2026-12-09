@@ -37,8 +37,8 @@ function saved() {
   <template v-else>
     <v-card v-for="{ site, groups } in list.data.value" :key="site.site_id" class="mb-4">
       <div class="d-flex flex-wrap align-center ga-2 pa-4">
-        <h2 class="text-title-large">{{ site.name }}</h2>
-        <v-chip v-if="site.status === 'disabled'" size="small">중지</v-chip>
+        <h2 class="text-title-large">{{ site.site_name }}</h2>
+        <v-chip v-if="site.status_type === 'disabled'" size="small">중지</v-chip>
         <span class="text-body-small text-medium-emphasis">{{ site.base_url }}</span>
         <span v-if="site.allowed_domains.length" class="text-body-small text-medium-emphasis">
           · 허용 도메인 {{ site.allowed_domains.slice(0, 3).join(', ') }}<template v-if="site.allowed_domains.length > 3"> 외 {{ site.allowed_domains.length - 3 }}개</template>
@@ -53,11 +53,11 @@ function saved() {
         </thead>
         <tbody>
           <tr v-for="g in groups" :key="g.group_id">
-            <td class="font-weight-bold">{{ g.name }}</td>
+            <td class="font-weight-bold">{{ g.group_name }}</td>
             <td class="text-mono">{{ g.group_id }}</td>
             <td>{{ ttlText(g.link_ttl) }}</td>
             <td class="text-right">{{ (g.link_count ?? 0).toLocaleString() }}</td>
-            <td><v-chip size="small" :color="g.status === 'active' ? 'success' : undefined">{{ g.status === 'active' ? '사용' : '중지' }}</v-chip></td>
+            <td><v-chip size="small" :color="g.status_type === 'active' ? 'success' : undefined">{{ g.status_type === 'active' ? '사용' : '중지' }}</v-chip></td>
             <td class="text-right">
               <v-btn size="small" variant="outlined" color="primary" @click="editingGroup = { siteId: site.site_id, group: g }">수정</v-btn>
             </td>

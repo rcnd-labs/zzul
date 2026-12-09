@@ -63,7 +63,7 @@ func (s *Service) List(ctx context.Context, who Caller, req ListRequest) (Page, 
 	switch req.Status {
 	case "", model.StatusActive, model.StatusDisabled, model.StatusExpired:
 	default:
-		return Page{}, model.NewError(model.CodeBadRequest, "status must be active, disabled or expired", nil)
+		return Page{}, model.NewError(model.CodeBadRequest, "status_type must be active, disabled or expired", nil)
 	}
 	if utf8.RuneCountInString(req.Query) > maxQuery {
 		return Page{}, model.NewError(model.CodeBadRequest, "q is too long", nil)

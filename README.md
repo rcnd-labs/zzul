@@ -61,9 +61,9 @@ make run-api ARGS="--configName api-local"
 B=http://127.0.0.1:8080
 curl -c .token -d '{"id":"admin","password":"<비밀번호>"}' $B/admin/api/login
 
-SITE=$(curl -s -b .token -d '{"name":"main","base_url":"https://s.example.com"}' $B/admin/api/sites | jq -r .site_id)
-curl -b .token -d '{"group_id":"notice","name":"공지","link_ttl":"72h"}' $B/admin/api/sites/$SITE/groups
-KEY=$(curl -s -b .token -d "{\"name\":\"dev\",\"permission\":\"write\",\"site_id\":\"$SITE\"}" $B/admin/api/keys | jq -r .api_key)
+SITE=$(curl -s -b .token -d '{"site_name":"main","base_url":"https://s.example.com"}' $B/admin/api/sites | jq -r .site_id)
+curl -b .token -d '{"group_id":"notice","group_name":"공지","link_ttl":"72h"}' $B/admin/api/sites/$SITE/groups
+KEY=$(curl -s -b .token -d "{\"key_name\":\"dev\",\"permission_type\":\"write\",\"site_id\":\"$SITE\"}" $B/admin/api/keys | jq -r .api_key)
 ```
 
 API 키 원문은 발급 응답에서만 볼 수 있다.
@@ -81,11 +81,11 @@ curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.ex
 | 메서드 | 경로 (`/admin/api` 아래) | 본문 |
 |---|---|---|
 | POST | `/login`, `/logout` | `id`, `password` |
-| GET, POST | `/sites` | `name`, `base_url` |
-| PATCH | `/sites/{siteId}` | `name`, `base_url`, `status`. 호스트를 바꾸면 배포한 단축 URL 이 열리지 않는다 |
-| GET, POST | `/sites/{siteId}/groups` | `group_id`, `name`, `link_ttl` |
-| PATCH | `/sites/{siteId}/groups/{groupId}` | `name`, `link_ttl`, `status` |
-| GET, POST | `/keys` | `name`, `permission`, `site_id`, `group_id` |
+| GET, POST | `/sites` | `site_name`, `base_url` |
+| PATCH | `/sites/{siteId}` | `site_name`, `base_url`, `status_type`. 호스트를 바꾸면 배포한 단축 URL 이 열리지 않는다 |
+| GET, POST | `/sites/{siteId}/groups` | `group_id`, `group_name`, `link_ttl` |
+| PATCH | `/sites/{siteId}/groups/{groupId}` | `group_name`, `link_ttl`, `status_type` |
+| GET, POST | `/keys` | `key_name`, `permission_type`, `site_id`, `group_id` |
 | DELETE | `/keys/{keyId}` | — (폐기) |
 
 ## 백업과 복구
