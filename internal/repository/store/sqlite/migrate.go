@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gtcheols/rcnd-common/dbs"
+	"github.com/rcnd-labs/rcnd-common/dbs"
 )
 
 //go:embed migrations/*.sql

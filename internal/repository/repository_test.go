@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/replica"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 type fakeStore struct{ store.Store }

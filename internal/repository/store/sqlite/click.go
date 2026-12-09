@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/dbs"
+	"github.com/rcnd-labs/rcnd-common/dbs"
 )
 
 func (q *queries) AddClicks(ctx context.Context, linkID string, clicks int64, last time.Time) error {

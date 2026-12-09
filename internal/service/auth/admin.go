@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/clocks"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 const (

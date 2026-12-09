@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 // Replicator 는 DB 파일 하나의 복원과 백그라운드 복제를 맡는다.

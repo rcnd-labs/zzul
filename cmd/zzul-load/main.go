@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 
-	"github.com/gtcheols/rcnd-zzul/internal/runner/load"
+	"github.com/rcnd-labs/zzul/internal/runner/load"
 )
 
 func main() {

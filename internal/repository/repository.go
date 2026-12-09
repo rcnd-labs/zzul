@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-common/logs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/replica"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/replica"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 // Deps 는 runner 가 고른 구현이다.

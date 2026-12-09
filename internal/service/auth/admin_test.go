@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/clocks"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 func wantCode(t *testing.T, err error, want model.ErrorCode) {

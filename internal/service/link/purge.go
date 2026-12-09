@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 const purgeBatch = 500 // 한 트랜잭션에 정리하는 링크 수. 다른 쓰기를 오래 막지 않는다

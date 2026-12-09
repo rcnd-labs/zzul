@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 // Reader 는 쓰기 메서드가 없는 읽기 전용 접근이다.

@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
-	"github.com/gtcheols/rcnd-common/dss"
+	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/dss"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/code"
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/exts/zzulapi"
+	"github.com/rcnd-labs/zzul/internal/base/code"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/exts/zzulapi"
 )
 
 const reportBatch = 1000 // ReportClicks 한 번의 건수

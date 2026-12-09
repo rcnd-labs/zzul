@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gtcheols/rcnd-common/clocks"
-	"github.com/gtcheols/rcnd-common/logs"
 	"github.com/labstack/echo/v5"
+	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/logs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
-	"github.com/gtcheols/rcnd-zzul/internal/service/forward"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/server/httpx"
+	"github.com/rcnd-labs/zzul/internal/service/forward"
 )
 
 // Deps 는 웹 서버의 핸들러가 쓰는 의존성과 설정이다.

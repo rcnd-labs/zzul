@@ -6,9 +6,9 @@ import (
 	"os"
 	_ "time/tzdata" // 시간대 데이터를 실행 파일에 포함한다 (설치한 서버의 tzdata 에 기대지 않음)
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 
-	"github.com/gtcheols/rcnd-zzul/internal/runner/web"
+	"github.com/rcnd-labs/zzul/internal/runner/web"
 )
 
 // version, build 는 빌드할 때 -ldflags 로 바꾼다.

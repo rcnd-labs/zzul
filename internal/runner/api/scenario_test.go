@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/config"
-	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
+	"github.com/rcnd-labs/zzul/internal/base/config"
+	"github.com/rcnd-labs/zzul/internal/service/auth"
 )
 
 type client struct {
