@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 func TestCreateBatch(t *testing.T) {

@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	module = "github.com/gtcheols/rcnd-zzul/"
-	common = "github.com/gtcheols/rcnd-common/"
+	module = "github.com/rcnd-labs/zzul/"
+	common = "github.com/rcnd-labs/rcnd-common/"
 )
 
 var base = []string{"internal/base/model", "internal/base/code"}

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/config"
-	"github.com/gtcheols/rcnd-zzul/internal/runner/web"
-	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
+	"github.com/rcnd-labs/zzul/internal/base/config"
+	"github.com/rcnd-labs/zzul/internal/runner/web"
+	"github.com/rcnd-labs/zzul/internal/service/auth"
 )
 
 // API 서버와 웹 서버를 함께 띄워 생성 → 전달 → 중지 → API 중단을 확인한다.

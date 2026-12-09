@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/clocks"
 	"github.com/oklog/ulid/v2"
+	"github.com/rcnd-labs/rcnd-common/clocks"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/code"
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/code"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 // MaxTTL 은 업무 그룹 유효 기간의 상한이다.

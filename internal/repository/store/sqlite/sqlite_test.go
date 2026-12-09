@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/dbs"
+	"github.com/rcnd-labs/rcnd-common/dbs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 var now = time.Date(2026, 12, 7, 1, 0, 0, 0, time.UTC)

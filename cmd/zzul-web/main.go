@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 
-	"github.com/gtcheols/rcnd-zzul/internal/runner/web"
+	"github.com/rcnd-labs/zzul/internal/runner/web"
 )
 
 // version, build 는 빌드할 때 -ldflags 로 바꾼다.

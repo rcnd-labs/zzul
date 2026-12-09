@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/config"
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
-	"github.com/gtcheols/rcnd-zzul/internal/repository"
-	"github.com/gtcheols/rcnd-zzul/internal/repository/store"
+	"github.com/rcnd-labs/zzul/internal/base/config"
+	"github.com/rcnd-labs/zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/repository"
+	"github.com/rcnd-labs/zzul/internal/repository/store"
 )
 
 const childEnv = "ZZUL_TEST_CRASH_DIR"

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/model"
+	"github.com/rcnd-labs/zzul/internal/base/model"
 )
 
 func TestValidateAlias(t *testing.T) {

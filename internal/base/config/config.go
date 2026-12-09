@@ -8,10 +8,10 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/apps"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/code"
+	"github.com/rcnd-labs/zzul/internal/base/code"
 )
 
 // 설정 키.

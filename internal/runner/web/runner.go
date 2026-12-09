@@ -5,15 +5,15 @@ import (
 	"context"
 	"time"
 
-	"github.com/gtcheols/rcnd-common/apps"
-	"github.com/gtcheols/rcnd-common/clocks"
-	"github.com/gtcheols/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-common/logs"
 
-	"github.com/gtcheols/rcnd-zzul/internal/base/config"
-	"github.com/gtcheols/rcnd-zzul/internal/exts/zzulapi/httpclient"
-	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
-	serverweb "github.com/gtcheols/rcnd-zzul/internal/server/web"
-	"github.com/gtcheols/rcnd-zzul/internal/service/forward"
+	"github.com/rcnd-labs/zzul/internal/base/config"
+	"github.com/rcnd-labs/zzul/internal/exts/zzulapi/httpclient"
+	"github.com/rcnd-labs/zzul/internal/server/httpx"
+	serverweb "github.com/rcnd-labs/zzul/internal/server/web"
+	"github.com/rcnd-labs/zzul/internal/service/forward"
 )
 
 // Runner 는 웹 서버의 자원을 갖는다.

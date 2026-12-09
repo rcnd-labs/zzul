@@ -1,4 +1,4 @@
-module github.com/gtcheols/rcnd-zzul
+module github.com/rcnd-labs/zzul
 
 go 1.27.0
 
