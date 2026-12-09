@@ -4,6 +4,7 @@ package main
 import (
 	"fmt"
 	"os"
+	_ "time/tzdata" // 시간대 데이터를 실행 파일에 포함한다 (설치한 서버의 tzdata 에 기대지 않음)
 
 	"github.com/gtcheols/rcnd-common/apps"
 
@@ -12,7 +13,7 @@ import (
 
 // version, build 는 빌드할 때 -ldflags 로 바꾼다.
 var (
-	version = "0.1.0-dev"
+	version = "0.5.0-dev"
 	build   = "local"
 )
 

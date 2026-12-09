@@ -1,7 +1,7 @@
-.PHONY: dev dev-reset web web-check help build run-api run-web test vet fmt fmt-check check fix-check clean
+.PHONY: dev dev-reset web web-check help build run-api run-web test vet fmt fmt-check check fix-check dist clean
 
 help:
-	@echo "targets: dev dev-reset web build run-api run-web test vet fmt check fix-check clean"
+	@echo "targets: dev dev-reset web build run-api run-web test vet fmt check fix-check dist clean"
 
 # 관리자 화면을 frontend/dist 에 만든다. 실행 파일에 담으므로 build, run-api 앞에 실행한다.
 web: frontend/node_modules
@@ -48,5 +48,9 @@ check: build vet fmt-check test web-check
 fix-check:
 	@out="$$(go fix -diff ./...)"; if [ -n "$$out" ]; then echo "$$out"; exit 1; fi
 
+# 배포판 : make dist VERSION=0.5.0 (linux/amd64, linux/arm64 압축 파일과 SHA256SUMS 를 dist/ 에 만든다)
+dist:
+	@scripts/dist.sh
+
 clean:
-	rm -rf bin frontend/dist/index.html frontend/dist/assets
+	rm -rf bin dist frontend/dist/index.html frontend/dist/assets

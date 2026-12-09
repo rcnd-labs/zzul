@@ -14,6 +14,14 @@ API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admi
 - 포트 변경 : `make dev API_PORT=18080 WEB_PORT=18090` (사이트의 기준 주소가 첫 실행 때 정해지므로 `make dev-reset` 후 사용)
 - `127.0.0.1` 에서만 열리는 개발용 설정이다. 운영에 쓰지 않는다.
 
+## 배포판
+
+```sh
+make dist VERSION=0.5.0
+```
+
+`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만든다. 커밋하지 않은 변경이 있으면(zzul, rcnd-common 모두) 실패한다. 실행 파일의 `--version` 에 버전과 두 저장소의 커밋이 나온다. 설치 방법은 압축 파일 안의 `packaging/INSTALL.md` 이다. 라이선스는 MIT(`LICENSE`)이며 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담는다.
+
 ## 개발
 
 rcnd 워크스페이스(`go.work`) 안에서 빌드한다. `rcnd-common` 은 `go.mod` 에 두지 않는다.
