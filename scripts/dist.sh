@@ -23,7 +23,8 @@ mkdir -p dist
 make web
 scripts/notices.sh dist/THIRD_PARTY_NOTICES.txt
 
-if tar --version | grep -q GNU; then owner=(--owner=0 --group=0); else owner=(--uid 0 --gid 0 --uname root --gname root); fi
+# macOS 의 tar(bsdtar)는 확장 속성(com.apple.*)을 담아 Linux 에서 풀 때 경고가 난다. 담지 않는다.
+if tar --version | grep -q GNU; then owner=(--owner=0 --group=0); noxattr=(); else owner=(--uid 0 --gid 0 --uname root --gname root); noxattr=(--no-xattrs --no-mac-metadata); fi
 
 for arch in amd64 arm64; do
   name="zzul_${VERSION}_linux_${arch}"
@@ -35,7 +36,7 @@ for arch in amd64 arm64; do
   done
   cp -R packaging "$stage/packaging"
   cp LICENSE dist/THIRD_PARTY_NOTICES.txt "$stage/"
-  COPYFILE_DISABLE=1 tar -C dist "${owner[@]}" -czf "dist/$name.tar.gz" "$name"
+  COPYFILE_DISABLE=1 tar -C dist "${owner[@]}" "${noxattr[@]}" -czf "dist/$name.tar.gz" "$name"
   rm -rf "$stage"
 done
 rm -f dist/THIRD_PARTY_NOTICES.txt
