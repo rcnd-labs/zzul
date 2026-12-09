@@ -20,7 +20,7 @@ API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admi
 make dist VERSION=0.5.0
 ```
 
-`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만든다. 커밋하지 않은 변경이 있으면(zzul, rcnd-common 모두) 실패한다. 실행 파일의 `--version` 에 버전과 두 저장소의 커밋이 나온다. 설치 방법은 압축 파일 안의 `packaging/INSTALL.md` 이다. 라이선스는 MIT(`LICENSE`)이며 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담는다.
+`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만든다. 커밋하지 않은 변경이 있으면 실패한다. `go.work` 없이 `go.mod` 의 `rcnd-common` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-common` 버전이 나온다. 설치 방법은 압축 파일 안의 `packaging/INSTALL.md` 이다. 라이선스는 MIT(`LICENSE`)이며 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담는다.
 
 ## 개발
 
