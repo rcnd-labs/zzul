@@ -53,12 +53,12 @@ func TestForwardThroughWeb(t *testing.T) {
 	w := web.New()
 	w.Configure(&config.WebConfig{
 		AppID: "w", Listen: "127.0.0.1:0", APIURL: "http://" + r.srv.Addr(), APIKey: resolveKey,
-		APITimeout: 2 * time.Second, TrustedProxyHops: 1, NotFoundPerMinute: 30,
+		APITimeout: 2 * time.Second, TrustedProxyHops: 1, NotFoundPerMinute: 30, MaxPending: 10,
 	})
 	if err := w.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	defer w.Finalize(t.Context())
+	defer func() { w.Finalize(t.Context()) }()
 
 	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	open := func(path string, want int) string {
@@ -94,6 +94,22 @@ func TestForwardThroughWeb(t *testing.T) {
 	}
 	c.call("POST", "/admin/api/links/"+linkID+"/disable", "", "", "", 200)
 	open("/guide", 410)
+
+	// 웹 서버가 종료하며 보낸 클릭이 링크에 반영된다. 열리지 않은 접속은 세지 않는다.
+	w.Finalize(t.Context())
+	if err := r.clicks.Flush(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	got := c.call("GET", "/admin/api/links/"+linkID, "", "", "", 200)
+	if got["clicks"].(float64) != 1 || got["last_clicked_at"] == nil || got["purged_at"] != nil {
+		t.Fatalf("clicks: %v", got)
+	}
+	w = web.New()
+	w.Configure(&config.WebConfig{AppID: "w", Listen: "127.0.0.1:0", APIURL: "http://" + r.srv.Addr(), APIKey: resolveKey,
+		APITimeout: 2 * time.Second})
+	if err := w.Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	r.Finalize(t.Context())
 	stopped = true
 	open("/guide", 503)

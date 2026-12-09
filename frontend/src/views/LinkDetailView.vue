@@ -64,17 +64,20 @@ async function change(fn: () => Promise<LinkDetail>) {
       <v-chip size="small" :color="LINK_STATUS[link.status].color">{{ LINK_STATUS[link.status].text }}</v-chip>
       <CopyButton :text="link.short_url" />
       <v-spacer />
-      <v-btn v-if="link.status === 'active'" variant="outlined" color="error" @click="ask('disable')">중지</v-btn>
-      <v-btn v-if="link.status === 'disabled'" color="primary" :loading="busy" @click="change(() => api.setEnabled(linkId, true))">재개</v-btn>
+      <v-btn v-if="link.status === 'active' && !link.purged_at" variant="outlined" color="error" @click="ask('disable')">중지</v-btn>
+      <v-btn v-if="link.status === 'disabled' && !link.purged_at" color="primary" :loading="busy" @click="change(() => api.setEnabled(linkId, true))">재개</v-btn>
     </div>
     <div class="text-medium-emphasis my-3">
       {{ link.code_type === 'alias' ? '지정' : '임의' }} 코드 · {{ group?.name ?? link.group_id }} · 만료
-      {{ link.expires_at ? dateTime(link.expires_at) : '없음' }} · 생성 {{ dateTime(link.created_at) }}
+      {{ link.expires_at ? dateTime(link.expires_at) : '없음' }} · 생성 {{ dateTime(link.created_at) }} · 클릭 {{ link.clicks.toLocaleString() }}<template v-if="link.last_clicked_at"> (마지막 {{ dateTime(link.last_clicked_at) }})</template>
     </div>
     <v-alert v-if="blocked" type="warning" variant="tonal" class="mb-4">사이트 또는 업무 그룹이 중지되어 이 주소는 열리지 않습니다.</v-alert>
     <v-alert v-if="failed && !asking" type="error" variant="tonal" class="mb-4">{{ failed }}</v-alert>
 
-    <v-card title="목적지" class="mb-4">
+    <v-alert v-if="link.purged_at" type="info" variant="tonal">
+      보관 기간이 지나 목적지와 이력을 삭제했습니다 ({{ dateTime(link.purged_at) }})
+    </v-alert>
+    <v-card v-if="!link.purged_at" title="목적지" class="mb-4">
       <v-card-text>
         <v-form v-if="link.code_type === 'alias'" class="d-flex ga-2 align-start" @submit.prevent="target.trim() !== link.target_url && ask('target')">
           <v-text-field v-model="target" aria-label="목적지 URL" hide-details />
@@ -87,7 +90,7 @@ async function change(fn: () => Promise<LinkDetail>) {
       </v-card-text>
     </v-card>
 
-    <v-card title="변경 이력">
+    <v-card v-if="!link.purged_at" title="변경 이력">
       <v-table v-if="link.history.length">
         <thead>
           <tr><th>시각</th><th>구분</th><th>이전 목적지</th><th>새 목적지</th><th>주체</th></tr>

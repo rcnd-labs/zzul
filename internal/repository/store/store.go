@@ -26,6 +26,8 @@ type Reader interface {
 	SelectKeys(ctx context.Context) ([]model.APIKey, error)
 	// CountLinks 는 사이트의 업무 그룹별 링크 수이다. 링크가 없는 그룹은 없다.
 	CountLinks(ctx context.Context, siteID string) (map[string]int, error)
+	// SelectPurgeable 은 cutoff 이전에 만료했거나 중지했고 정리하지 않은 링크의 ID 이다. after 다음부터 ID 순이다.
+	SelectPurgeable(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error)
 }
 
 // Tx 는 트랜잭션 안의 읽기와 쓰기이다.
@@ -42,11 +44,15 @@ type Tx interface {
 	RevokeKey(ctx context.Context, keyID string, at time.Time) error
 	// InsertLink 는 같은 사이트에 같은 코드가 있으면 model.ErrCodeAlreadyUsed 를 돌려준다.
 	InsertLink(ctx context.Context, l model.Link) error
-	// UpdateLink 는 목적지, 상태, 변경 시각을 바꾼다.
+	// UpdateLink 는 목적지, 상태, 변경 시각을 바꾼다. 중지한 시각은 상태에 따라 함께 정한다.
 	UpdateLink(ctx context.Context, l model.Link) error
 	InsertHistory(ctx context.Context, h model.History) error
 	// TouchKey 는 키의 마지막 사용 시각을 뒤로만 바꾼다.
 	TouchKey(ctx context.Context, keyID string, at time.Time) error
+	// AddClicks 는 클릭 합계를 더하고 마지막 접속 시각을 뒤로만 바꾼다.
+	AddClicks(ctx context.Context, linkID string, clicks int64, last time.Time) error
+	// PurgeLink 는 아직 정리 대상이면 목적지를 비우고 변경 이력을 지운다.
+	PurgeLink(ctx context.Context, linkID string, cutoff, at time.Time) (bool, error)
 }
 
 // Store 는 repository 와 runner 만 다룬다.

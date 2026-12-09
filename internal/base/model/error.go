@@ -24,6 +24,7 @@ const (
 	CodeLinkDisabled     ErrorCode = "LINK_DISABLED"
 	CodeRateLimited      ErrorCode = "RATE_LIMITED"
 	CodeTargetImmutable  ErrorCode = "TARGET_IMMUTABLE"
+	CodeLinkPurged       ErrorCode = "LINK_PURGED"
 
 	// 관리 API 에서만 쓴다.
 	CodeLoginRequired ErrorCode = "LOGIN_REQUIRED"

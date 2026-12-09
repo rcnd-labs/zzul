@@ -3,6 +3,7 @@ package web
 
 import (
 	"context"
+	"time"
 
 	"github.com/gtcheols/rcnd-common/apps"
 	"github.com/gtcheols/rcnd-common/clocks"
@@ -17,8 +18,9 @@ import (
 
 // Runner 는 웹 서버의 자원을 갖는다.
 type Runner struct {
-	conf *config.WebConfig
-	srv  *httpx.Server
+	conf    *config.WebConfig
+	srv     *httpx.Server
+	forward *forward.Service
 }
 
 // New 는 비어 있는 Runner 를 만든다.
@@ -49,9 +51,12 @@ func (r *Runner) Configure(conf *config.WebConfig) { r.conf = conf }
 func (r *Runner) Run(ctx context.Context) error {
 	c := r.conf
 	clk := clocks.SystemClock()
+	fw := forward.New(httpclient.New(c.APIURL, c.APIKey, c.AppID, c.APITimeout), clk, forward.Options{
+		CacheTTL: c.CacheTTL, NegativeTTL: c.CacheNegativeTTL, MaxEntries: c.CacheMaxEntries, MaxPending: c.MaxPending,
+	})
 	h := serverweb.New(serverweb.Deps{
 		Clock:              clk,
-		Forward:            forward.New(httpclient.New(c.APIURL, c.APIKey, c.AppID, c.APITimeout)),
+		Forward:            fw,
 		TrustForwardedHost: c.TrustForwardedHost,
 		TrustedProxyHops:   c.TrustedProxyHops,
 		NotFoundPerMinute:  c.NotFoundPerMinute,
@@ -60,7 +65,8 @@ func (r *Runner) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	r.srv = srv
+	r.srv, r.forward = srv, fw
+	go report(ctx, clk, fw, c.ReportInterval)
 	return nil
 }
 
@@ -73,5 +79,34 @@ func (r *Runner) Finalize(ctx context.Context) {
 		if err := r.srv.Shutdown(ctx); err != nil {
 			logs.ErrorContext(ctx, "http server shutdown failed", "error", err.Error())
 		}
+	}
+	if r.forward != nil {
+		flush(ctx, r.forward)
+		r.forward = nil
+	}
+}
+
+// report 는 모은 클릭을 주기마다 보낸다.
+func report(ctx context.Context, clk clocks.Clock, fw *forward.Service, interval time.Duration) {
+	if interval <= 0 {
+		interval = config.DefaultReportInterval
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-clk.After(interval):
+		}
+		flush(context.WithoutCancel(ctx), fw) // 종료 신호가 보내는 중인 요청을 끊지 않게 한다
+	}
+}
+
+func flush(ctx context.Context, fw *forward.Service) {
+	dropped, err := fw.Flush(ctx)
+	if err != nil {
+		logs.ErrorContext(ctx, "click report failed", "error", err.Error())
+	}
+	if dropped > 0 {
+		logs.WarnContext(ctx, "clicks dropped, too many pending", "clicks", dropped)
 	}
 }

@@ -16,6 +16,8 @@ import (
 
 type fake struct{ asked []string }
 
+func (f *fake) ReportClicks(context.Context, []model.ClickCount) error { return nil }
+
 func (f *fake) Resolve(_ context.Context, shortURL string) (model.Resolved, error) {
 	f.asked = append(f.asked, shortURL)
 	switch shortURL[strings.LastIndex(shortURL, "/")+1:] {
@@ -36,7 +38,7 @@ func (f *fake) Resolve(_ context.Context, shortURL string) (model.Resolved, erro
 func TestForward(t *testing.T) {
 	clk := clocks.NewFakeClock(time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC))
 	api := &fake{}
-	h := New(Deps{Clock: clk, Forward: forward.New(api), TrustedProxyHops: 1, NotFoundPerMinute: 2})
+	h := New(Deps{Clock: clk, Forward: forward.New(api, clk, forward.Options{MaxPending: 10}), TrustedProxyHops: 1, NotFoundPerMinute: 2})
 	do := func(method, path, ip string, want int, text string) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, "http://s.test"+path, nil)

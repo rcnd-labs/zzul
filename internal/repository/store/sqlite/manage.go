@@ -24,18 +24,25 @@ type siteLinkRow struct {
 	CreatedBy string `db:"created_by"`
 	UpdatedAt int64  `db:"updated_at"`
 	BaseURL   string `db:"base_url"`
+
+	PurgedAt      int64 `db:"purged_at"`
+	Clicks        int64 `db:"clicks"`
+	LastClickedAt int64 `db:"last_clicked_at"`
 }
 
 func (r siteLinkRow) model() model.SiteLink {
 	l := linkRow{r.LinkID, r.SiteID, r.GroupID, r.Code, r.CodeType, r.TargetURL, r.Status,
 		r.ExpiresAt, r.CreatedAt, r.CreatedBy, r.UpdatedAt}
-	return model.SiteLink{Link: l.model(), BaseURL: r.BaseURL}
+	return model.SiteLink{Link: l.model(), BaseURL: r.BaseURL, PurgedAt: fromUnix(r.PurgedAt),
+		Clicks: r.Clicks, LastClickedAt: fromUnix(r.LastClickedAt)}
 }
 
 const selectSiteLink = `
 SELECT l.link_id, l.site_id, l.group_id, l.code, l.code_type, l.target_url, l.status,
-       COALESCE(l.expires_at, 0) AS expires_at, l.created_at, l.created_by, l.updated_at, s.base_url
-  FROM link l JOIN site s ON s.site_id = l.site_id`
+       COALESCE(l.expires_at, 0) AS expires_at, l.created_at, l.created_by, l.updated_at, s.base_url,
+       COALESCE(l.purged_at, 0) AS purged_at, COALESCE(c.clicks, 0) AS clicks,
+       COALESCE(c.last_clicked_at, 0) AS last_clicked_at
+  FROM link l JOIN site s ON s.site_id = l.site_id LEFT JOIN link_click c ON c.link_id = l.link_id`
 
 func (q *queries) GetLink(ctx context.Context, linkID string) (model.SiteLink, error) {
 	r, err := getOne[siteLinkRow](ctx, q, selectSiteLink+` WHERE l.link_id = :id`, dbs.P{"id": linkID})
@@ -114,7 +121,8 @@ func (q *queries) SelectHistory(ctx context.Context, linkID string) ([]model.His
 }
 
 func (q *queries) UpdateLink(ctx context.Context, l model.Link) error {
-	return q.exec(ctx, "update link", `UPDATE link SET target_url = :target, status = :status, updated_at = :at
+	return q.exec(ctx, "update link", `UPDATE link SET target_url = :target, status = :status, updated_at = :at,
+       disabled_at = CASE WHEN :status = 'disabled' THEN COALESCE(disabled_at, :at) END
  WHERE link_id = :id`, dbs.P{"id": l.LinkID, "target": l.TargetURL, "status": string(l.Status), "at": unix(l.UpdatedAt)})
 }
 

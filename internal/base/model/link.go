@@ -68,7 +68,10 @@ func (l Link) StatusAt(now time.Time) Status {
 // SiteLink 는 단축 URL 을 만들 수 있게 사이트의 BaseURL 을 함께 담은 링크이다.
 type SiteLink struct {
 	Link
-	BaseURL string
+	BaseURL       string
+	PurgedAt      time.Time // 0 값이 아니면 목적지와 변경 이력을 지운 링크이다
+	Clicks        int64
+	LastClickedAt time.Time // 0 값이면 접속한 적이 없다
 }
 
 // ShortURL 은 단축 URL 이다.

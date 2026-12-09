@@ -36,6 +36,8 @@ cat >$DIR/web.yaml <<EOF
 app_id: zzul-web-dev
 server: { listen: "127.0.0.1:$WEB_PORT" }
 api: { url: "$API" }
+cache: { ttl: 10s, negative_ttl: 5s }
+click: { report_interval: 5s }
 EOF
 
 pids=()

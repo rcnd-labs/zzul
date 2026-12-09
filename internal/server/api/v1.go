@@ -31,6 +31,10 @@ type linkResponse struct {
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	ExpiresAt *time.Time     `json:"expires_at"`
+
+	Clicks        int64      `json:"clicks"`
+	LastClickedAt *time.Time `json:"last_clicked_at"`
+	PurgedAt      *time.Time `json:"purged_at"` // 목적지와 이력을 지운 시각
 }
 
 type resolveResponse struct {
@@ -84,6 +88,10 @@ func registerV1(e *echo.Echo, d Deps) {
 			return fn(c, who)
 		})
 	})
+
+	e.POST("/v1/clicks", withKey(func(c *echo.Context, key model.APIKey) error {
+		return reportClicks(c, d, key)
+	}))
 
 	e.GET("/v1/resolve", withKey(func(c *echo.Context, key model.APIKey) error {
 		r, err := d.Links.Resolve(c.Request().Context(), key, c.QueryParam("short_url"))

@@ -14,6 +14,7 @@ export type LinkStatus = Status | 'expired'
 export interface Link {
   link_id: string; site_id: string; group_id: string; code: string; short_url: string
   code_type: 'random' | 'alias'; status: LinkStatus; target_url: string; created_at: string; expires_at: string | null
+  clicks: number; last_clicked_at: string | null; purged_at: string | null
 }
 export interface History {
   action: 'target' | 'disable' | 'enable'; old_value: string; new_value: string; actor: string; changed_at: string

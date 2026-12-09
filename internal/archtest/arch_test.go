@@ -30,7 +30,7 @@ func service(more ...string) []string {
 // 패키지를 만들면 여기에 더한다. 표에 없는 패키지는 위반이다.
 var allowed = map[string][]string{
 	"internal/server/httpx": base,
-	"internal/server/api":   with("internal/server/httpx", "internal/service/link", "internal/service/auth", "internal/service/admin", "internal/service/status"),
+	"internal/server/api":   with("internal/server/httpx", "internal/service/link", "internal/service/auth", "internal/service/admin", "internal/service/status", "internal/service/click"),
 	"internal/server/web":   with("internal/server/httpx", "internal/service/forward"),
 
 	"internal/exts/zzulapi":            {"internal/base/model"},
@@ -45,6 +45,7 @@ var allowed = map[string][]string{
 
 	"internal/service/link":    service(),
 	"internal/service/status":  service(),
+	"internal/service/click":   service(),
 	"internal/service/auth":    service(),
 	"internal/service/admin":   service("internal/service/link", "internal/service/auth"),
 	"internal/service/forward": with("internal/exts/zzulapi"),

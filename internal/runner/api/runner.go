@@ -23,11 +23,15 @@ import (
 	"github.com/gtcheols/rcnd-zzul/internal/server/httpx"
 	"github.com/gtcheols/rcnd-zzul/internal/service/admin"
 	"github.com/gtcheols/rcnd-zzul/internal/service/auth"
+	"github.com/gtcheols/rcnd-zzul/internal/service/click"
 	"github.com/gtcheols/rcnd-zzul/internal/service/link"
 	"github.com/gtcheols/rcnd-zzul/internal/service/status"
 )
 
-const statusInterval = time.Minute
+const (
+	statusInterval = time.Minute
+	purgeInterval  = 24 * time.Hour
+)
 
 // Runner 는 API 서버의 자원을 갖는다.
 type Runner struct {
@@ -38,6 +42,7 @@ type Runner struct {
 	repo   *repository.Repository
 	srv    *httpx.Server
 	keys   *auth.Keys
+	clicks *click.Service
 }
 
 // New 는 비어 있는 Runner 를 만든다.
@@ -118,17 +123,42 @@ func (r *Runner) reportStatus(ctx context.Context, clk clocks.Clock) {
 	}
 }
 
-// flushUsage 는 모은 키 사용 시각을 주기마다 저장한다.
-func (r *Runner) flushUsage(ctx context.Context, clk clocks.Clock) {
-	keys := r.keys
+// flushPending 은 모은 클릭과 키 사용 시각을 주기마다 저장한다.
+func (r *Runner) flushPending(ctx context.Context, clk clocks.Clock) {
+	keys, clicks := r.keys, r.clicks
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-clk.After(r.conf.FlushInterval):
 		}
-		if err := keys.Flush(ctx); err != nil {
-			logs.ErrorContext(ctx, "key usage flush failed", "error", err.Error())
+		flush(ctx, keys, clicks)
+	}
+}
+
+func flush(ctx context.Context, keys *auth.Keys, clicks *click.Service) {
+	if err := clicks.Flush(ctx); err != nil {
+		logs.ErrorContext(ctx, "click flush failed", "error", err.Error())
+	}
+	if err := keys.Flush(ctx); err != nil {
+		logs.ErrorContext(ctx, "key usage flush failed", "error", err.Error())
+	}
+}
+
+// purge 는 시작할 때와 하루에 한 번 보관 기간이 지난 링크를 정리한다.
+func (r *Runner) purge(ctx context.Context, clk clocks.Clock, links *link.Service) {
+	for {
+		n, err := links.Purge(ctx, r.conf.LinkRetention)
+		if err != nil && ctx.Err() == nil {
+			logs.ErrorContext(ctx, "link purge failed", "error", err.Error())
+		}
+		if n > 0 {
+			logs.InfoContext(ctx, "old links purged", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-clk.After(purgeInterval):
 		}
 	}
 }
@@ -140,12 +170,15 @@ func (r *Runner) Run(ctx context.Context) error {
 	}
 	clk := clocks.SystemClock()
 	r.keys = auth.NewKeys(r.repo, clk)
+	r.clicks = click.New(r.repo, clk)
+	links := link.New(r.repo, clk, link.Options{
+		RandomLength: r.conf.RandomLength, Reserved: r.conf.Reserved, MinTTL: r.conf.MinTTL,
+	})
 	h := serverapi.New(serverapi.Deps{
-		Clock:  clk,
-		Health: r.repo.Ping,
-		Links: link.New(r.repo, clk, link.Options{
-			RandomLength: r.conf.RandomLength, Reserved: r.conf.Reserved, MinTTL: r.conf.MinTTL,
-		}),
+		Clock:    clk,
+		Health:   r.repo.Ping,
+		Links:    links,
+		Clicks:   r.clicks,
 		Admin:    admin.New(r.repo, clk, r.conf.MinTTL),
 		Keys:     r.keys,
 		Status:   status.New(r.repo, clk, r.Version),
@@ -158,7 +191,8 @@ func (r *Runner) Run(ctx context.Context) error {
 	}
 	r.srv = srv
 	go r.reportStatus(ctx, clk)
-	go r.flushUsage(ctx, clk)
+	go r.flushPending(ctx, clk)
+	go r.purge(ctx, clk, links)
 	return nil
 }
 
@@ -170,9 +204,7 @@ func (r *Runner) Finalize(ctx context.Context) {
 		}
 	}
 	if r.keys != nil {
-		if err := r.keys.Flush(ctx); err != nil {
-			logs.ErrorContext(ctx, "key usage flush failed", "error", err.Error())
-		}
+		flush(ctx, r.keys, r.clicks)
 		r.keys = nil
 	}
 	if r.repo != nil {

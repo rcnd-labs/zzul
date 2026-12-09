@@ -123,6 +123,9 @@ func (s *Service) change(ctx context.Context, who Caller, linkID string,
 		if out.SiteLink, err = find(ctx, tx, who, linkID); err != nil {
 			return err
 		}
+		if !out.PurgedAt.IsZero() {
+			return model.NewError(model.CodeLinkPurged, "link data was deleted after the retention period", nil)
+		}
 		h, err := fn(ctx, tx, &out.Link)
 		if err != nil {
 			return err

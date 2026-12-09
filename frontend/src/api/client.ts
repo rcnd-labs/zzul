@@ -52,6 +52,8 @@ export function errorText(err: unknown): string {
       return '시도가 많습니다. 잠시 후 다시 시도하세요'
     case 'STORE_UNAVAILABLE':
       return '데이터를 읽거나 쓸 수 없습니다'
+    case 'LINK_PURGED':
+      return '보관 기간이 지나 삭제한 링크는 바꿀 수 없습니다'
     case 'LINK_NOT_FOUND':
       return '링크를 찾을 수 없습니다'
     case 'GROUP_DISABLED':

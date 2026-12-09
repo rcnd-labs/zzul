@@ -10,7 +10,7 @@ import (
 
 func TestValidate(t *testing.T) {
 	base := apps.BaseAppConf{AppID: "a"}
-	ok := APIConfig{BaseAppConf: base, Listen: "127.0.0.1:0", StorePath: "x.db", RandomLength: 7, MinTTL: time.Minute, FlushInterval: time.Minute}
+	ok := APIConfig{BaseAppConf: base, Listen: "127.0.0.1:0", StorePath: "x.db", RandomLength: 7, MinTTL: time.Minute, FlushInterval: time.Minute, LinkRetention: DefaultLinkRetention}
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -22,6 +22,7 @@ func TestValidate(t *testing.T) {
 		"replica.retention": func(c *APIConfig) { c.ReplicaURL = "file:///x" },
 		"random_length":     func(c *APIConfig) { c.RandomLength = 1 },
 		"min_ttl":           func(c *APIConfig) { c.MinTTL = 0 },
+		"link.retention":    func(c *APIConfig) { c.LinkRetention = MaxLinkRetention + time.Hour },
 		"session_key": func(c *APIConfig) {
 			c.Accounts, c.SessionTTL, c.SessionKey = map[string]string{"a": "x"}, time.Hour, "short"
 		},
