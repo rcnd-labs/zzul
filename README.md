@@ -16,7 +16,16 @@ API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admi
 
 ## 개발
 
-rcnd 워크스페이스(`go.work`) 안에서 빌드한다. `rcnd-common` 은 `go.mod` 에 두지 않는다.
+`rcnd-common` 은 `go.mod` 에 `require` 로 둔다. 저장소만 clone 해서 바로 빌드할 수 있다. (Go 1.27 이상, Node.js 는 웹 화면 빌드에 필요)
+
+```sh
+git clone https://github.com/rcnd-labs/zzul.git && cd zzul
+make build
+```
+
+- **rcnd 내부 개발** : rcnd 루트의 워크스페이스(`go.work`)에서 `rcnd-common` 을 로컬 디렉터리로 해석한다. `go.work` 가 있으면 `go.mod` 의 버전보다 우선한다. 이 방식으로 만든 빌드는 태그되지 않은 `rcnd-common` 을 쓸 수 있으므로 배포판은 `GOWORK=off` 로 만든다(`make dist`).
+- **`go.mod` 를 고칠 때** : `GOWORK=off go mod tidy` 로 실행한다. (워크스페이스가 켜져 있으면 의존이 어긋난다)
+- **`rcnd-common` 을 올릴 때** : 새 태그를 만든 뒤 `GOWORK=off go get github.com/rcnd-labs/rcnd-common@<태그>` 로 버전을 올린다.
 
 ```sh
 make check     # 빌드, vet, gofmt, 테스트(의존 규칙 포함)
