@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zzul - 직접 설치해 운영하는 단축 URL 서버</title>
+<meta name="description" content="zzul 은 일반 Linux 서버에 실행 파일로 설치해 운영하는 단축 URL 서버입니다. SQLite 와 Litestream 으로 별도 DB 서버 없이 동작합니다.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="./">zzul</a>
+  <nav aria-label="주 메뉴">
+    <a href="./" aria-current="page">소개</a>
+    <a href="performance.html">성능과 환경</a>
+    <a href="https://github.com/rcnd-labs/zzul/blob/main/packaging/INSTALL.md">설치 안내</a>
+    <a href="https://github.com/rcnd-labs/zzul/releases">다운로드</a>
+    <a href="https://github.com/rcnd-labs/zzul">GitHub</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section class="hero">
+  <h1>직접 설치해 운영하는 단축 URL 서버</h1>
+  <p>긴 URL 을 짧은 주소로 바꾸고 목적지로 안내합니다. 일반 Linux 서버(VM) 한 대에 실행 파일로 설치하며, 별도의 DB 서버가 필요 없습니다.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/rcnd-labs/zzul/releases">배포판 받기</a>
+    <a class="btn" href="https://github.com/rcnd-labs/zzul/blob/main/packaging/INSTALL.md">설치 안내</a>
+    <a class="btn" href="performance.html">성능과 설치 환경</a>
+  </div>
+</section>
+
+<h2 id="features">특징</h2>
+<div class="grid">
+  <div class="card"><h3>가볍게 운영</h3><p>SQLite 를 로컬 디스크에 두고, Litestream 으로 Cloud Storage, S3 호환 저장소, 다른 디스크에 복제합니다. 지정한 시점으로 되돌릴 수 있습니다.</p></div>
+  <div class="card"><h3>API 와 전달의 분리</h3><p>링크의 생성·복원은 API 서버가, 사용자의 접속을 목적지로 보내는 일은 웹 서버가 맡습니다. Apache 나 nginx 뒤에 둡니다.</p></div>
+  <div class="card"><h3>임의 코드와 지정 코드</h3><p>SMS 용 임의 코드는 목적지가 바뀌지 않고, 캠페인용 지정 코드(별칭)는 목적지를 바꿀 수 있습니다.</p></div>
+  <div class="card"><h3>관리자 화면</h3><p>사이트, 업무 그룹, API 키, 링크, 클릭 집계, 시스템 상태를 한 화면에서 관리합니다.</p></div>
+  <div class="card"><h3>일괄 생성과 도메인 제한</h3><p>링크를 1,000건까지 한 번에 만들고, 사이트가 허용한 도메인으로만 보낼 수 있습니다.</p></div>
+  <div class="card"><h3>개인정보를 모으지 않음</h3><p>클릭한 사용자를 식별하지 않고 링크 단위로만 집계합니다.</p></div>
+</div>
+
+<h2 id="architecture">구성</h2>
+<figure>
+<svg viewBox="0 0 860 290" role="img" aria-labelledby="arch-t arch-d">
+  <title id="arch-t">zzul 구성도</title>
+  <desc id="arch-d">사용자는 Apache 또는 nginx 를 거쳐 웹 서버로 접속하고, 웹 서버는 API 서버에 복원을 요청한다. API 서버는 SQLite 에 저장하고 Litestream 으로 복제본에 백업한다. 외부 시스템과 관리자는 API 서버를 호출한다.</desc>
+  <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="head" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+  <rect class="box dim" x="20" y="40" width="130" height="56" rx="8"/><text x="85" y="66" text-anchor="middle">사용자</text><text class="sub" x="85" y="84" text-anchor="middle">단축 URL 접속</text>
+  <rect class="box dim" x="200" y="40" width="150" height="56" rx="8"/><text x="275" y="66" text-anchor="middle">Apache / nginx</text><text class="sub" x="275" y="84" text-anchor="middle">TLS, 도메인</text>
+  <rect class="box" x="400" y="40" width="150" height="56" rx="8"/><text x="475" y="66" text-anchor="middle">zzul 웹 서버</text><text class="sub" x="475" y="84" text-anchor="middle">복원 요청, 전달</text>
+  <rect class="box" x="400" y="170" width="150" height="86" rx="8"/><text x="475" y="198" text-anchor="middle">zzul API 서버</text><text class="sub" x="475" y="218" text-anchor="middle">SQLite 저장</text><text class="sub" x="475" y="236" text-anchor="middle">관리자 화면 제공</text>
+  <rect class="box dim" x="670" y="185" width="160" height="56" rx="8"/><text x="750" y="211" text-anchor="middle">복제본</text><text class="sub" x="750" y="229" text-anchor="middle">GCS, S3, 디스크</text>
+  <rect class="box dim" x="20" y="185" width="190" height="56" rx="8"/><text x="115" y="211" text-anchor="middle">외부 시스템 / 관리자</text><text class="sub" x="115" y="229" text-anchor="middle">링크 생성, 관리</text>
+  <path class="arrow" d="M150 68 H198"/><path class="arrow" d="M350 68 H398"/>
+  <path class="arrow" d="M475 96 V168"/>
+  <path class="arrow" d="M210 213 H398"/>
+  <path class="arrow" d="M550 213 H668"/>
+  <text class="sub" x="485" y="140">복원</text><text class="sub" x="590" y="205">Litestream</text>
+</svg>
+<figcaption>웹 서버는 데이터를 저장하지 않고 API 서버에만 의존합니다. DB 에 접근하는 것은 API 서버뿐입니다.</figcaption>
+</figure>
+
+<h2 id="flow">동작 흐름</h2>
+<ol>
+  <li><strong>준비</strong> : 관리자가 사이트(기준 주소)와 업무 그룹(유효 기간)을 등록하고 API 키를 발급합니다.</li>
+  <li><strong>생성</strong> : 외부 시스템이 목적지 URL 을 보내면 API 서버가 검증하고 저장한 뒤 단축 URL 을 돌려줍니다.</li>
+  <li><strong>접속</strong> : 사용자가 단축 URL 을 열면 웹 서버가 API 서버에 복원을 요청해 목적지로 리다이렉트합니다. 없거나 만료·중지된 링크는 안내 화면을 보여 줍니다.</li>
+</ol>
+
+<h2 id="quickstart">설치 개요</h2>
+<p>릴리스 페이지에서 <code>zzul_&lt;버전&gt;_linux_amd64.tar.gz</code>(또는 <code>arm64</code>)와 <code>SHA256SUMS</code> 를 받습니다. 전체 절차(프록시, 백업, 복구, 업그레이드)는 <a href="https://github.com/rcnd-labs/zzul/blob/main/packaging/INSTALL.md">설치 안내</a> 에 있습니다.</p>
+<ol>
+  <li>체크섬을 확인하고 압축을 풉니다. (<code>sha256sum -c SHA256SUMS --ignore-missing</code>)</li>
+  <li><code>zzul</code> 사용자를 만들고 실행 파일, 설정 예시, systemd 서비스 파일을 배치합니다.</li>
+  <li><code>zzul-tool init</code> 으로 관리자 비밀번호와 세션 키를 설정합니다.</li>
+  <li><code>api.yaml</code> 에 백업(복제) 저장소를 정하고 <code>zzul-api</code> 를 기동합니다.</li>
+  <li>관리자 화면에서 사이트, 업무 그룹, API 키를 등록합니다.</li>
+</ol>
+<p>필요한 자원은 1 vCPU, 메모리 1GB 이상이며 링크 100만 건에 디스크 약 0.5GB 입니다. 실측 결과는 <a href="performance.html">성능과 환경</a> 을 보세요.</p>
+
+<h2 id="source">소스에서 빌드</h2>
+<pre><code>git clone https://github.com/rcnd-labs/zzul
+cd zzul
+make build          # Go 와 Node(관리자 화면)가 필요하다
+make dev            # 로컬에서 API(8080)와 웹(8090)을 함께 띄운다</code></pre>
+
+<footer>
+  <p>zzul 은 MIT 라이선스입니다. 소스와 이슈는 <a href="https://github.com/rcnd-labs/zzul">GitHub</a> 에서 볼 수 있습니다.</p>
+</footer>
+</main>
+</body>
+</html>
