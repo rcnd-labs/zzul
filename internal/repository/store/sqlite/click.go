@@ -18,11 +18,16 @@ ON CONFLICT (link_id) DO UPDATE SET clicks = clicks + excluded.clicks,
 // purgeable 은 정리 대상의 조건이다. 만료 시각이나 중지한 시각이 :cutoff 이전이다.
 const purgeable = `purged_at IS NULL AND (expires_at <= :cutoff OR (status_type = 'disabled' AND disabled_at <= :cutoff))`
 
-func (q *queries) SelectPurgeable(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error) {
+// SelectPurgeable 은 두 조건을 따로 찾아 합친다. (조건마다 부분 인덱스를 쓰며, OR 로 묶으면 전체를 훑는다)
+// IS NOT NULL 은 부분 인덱스의 조건과 같아야 인덱스를 쓴다.
+func (q *queries) SelectPurgeable(ctx context.Context, cutoff time.Time, limit int) ([]string, error) {
 	rows, err := dbs.Select[struct {
 		LinkID string `db:"link_id"`
-	}](ctx, q.db, `SELECT link_id FROM link WHERE link_id > :after AND `+purgeable+` ORDER BY link_id LIMIT :limit`,
-		dbs.P{"cutoff": cutoff.Unix(), "after": after, "limit": limit})
+	}](ctx, q.db, `
+SELECT link_id FROM link WHERE purged_at IS NULL AND expires_at IS NOT NULL AND expires_at <= :cutoff
+UNION
+SELECT link_id FROM link WHERE purged_at IS NULL AND status_type = 'disabled' AND disabled_at IS NOT NULL AND disabled_at <= :cutoff
+LIMIT :limit`, dbs.P{"cutoff": cutoff.Unix(), "limit": limit})
 	if err != nil {
 		return nil, fmt.Errorf("sqlite: select purgeable: %w", err)
 	}

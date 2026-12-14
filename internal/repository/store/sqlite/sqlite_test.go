@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -115,5 +116,36 @@ func TestRejectsNewerSchema(t *testing.T) {
 	_ = s.Close()
 	if _, err := Open(t.Context(), path); err == nil {
 		t.Fatal("새 스키마를 열면 안 된다")
+	}
+}
+
+// 정리 대상을 찾는 조회는 전체를 훑지 않고 부분 인덱스를 쓴다. (100만 건에서 기준 VM 은 전체 훑기에 5초가 걸렸다)
+func TestSelectPurgeableUsesIndexes(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "z.db"))
+	seed(t, s)
+	if _, err := s.Reader().SelectPurgeable(t.Context(), now, 10); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := dbs.Select[struct {
+		ID      int    `db:"id"`
+		Parent  int    `db:"parent"`
+		NotUsed int    `db:"notused"`
+		Detail  string `db:"detail"`
+	}](t.Context(), s.db, `EXPLAIN QUERY PLAN
+SELECT link_id FROM link WHERE purged_at IS NULL AND expires_at IS NOT NULL AND expires_at <= :cutoff
+UNION
+SELECT link_id FROM link WHERE purged_at IS NULL AND status_type = 'disabled' AND disabled_at IS NOT NULL AND disabled_at <= :cutoff
+LIMIT :limit`, dbs.P{"cutoff": now.Unix(), "limit": 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all string
+	for _, p := range plan {
+		all += p.Detail + "\n"
+	}
+	for _, idx := range []string{"link_purge_expires_idx", "link_purge_disabled_idx"} {
+		if !strings.Contains(all, idx) {
+			t.Errorf("%s 를 쓰지 않는다:\n%s", idx, all)
+		}
 	}
 }

@@ -17,11 +17,11 @@ func (s *Service) Purge(ctx context.Context, retention time.Duration) (int, erro
 	}
 	now := s.clk.Now().UTC().Truncate(time.Second)
 	cutoff := now.Add(-retention)
-	purged, after := 0, ""
+	purged := 0
 	for ctx.Err() == nil {
 		var ids []string
 		err := s.repo.Read(ctx, func(ctx context.Context, r store.Reader) (err error) {
-			ids, err = r.SelectPurgeable(ctx, cutoff, after, purgeBatch)
+			ids, err = r.SelectPurgeable(ctx, cutoff, purgeBatch)
 			return err
 		})
 		if err != nil || len(ids) == 0 {
@@ -44,7 +44,10 @@ func (s *Service) Purge(ctx context.Context, retention time.Duration) (int, erro
 		if err != nil {
 			return purged, err
 		}
-		purged, after = purged+n, ids[len(ids)-1]
+		purged += n
+		if n == 0 { // 읽은 사이에 모두 바뀌었다. 같은 대상을 다시 읽는 반복을 막는다
+			return purged, nil
+		}
 	}
 	return purged, ctx.Err()
 }

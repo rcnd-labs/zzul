@@ -26,8 +26,8 @@ type Reader interface {
 	SelectKeys(ctx context.Context) ([]model.APIKey, error)
 	// CountLinks 는 사이트의 업무 그룹별 링크 수이다. 링크가 없는 그룹은 없다.
 	CountLinks(ctx context.Context, siteID string) (map[string]int, error)
-	// SelectPurgeable 은 cutoff 이전에 만료했거나 중지했고 정리하지 않은 링크의 ID 이다. after 다음부터 ID 순이다.
-	SelectPurgeable(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error)
+	// SelectPurgeable 은 cutoff 이전에 만료했거나 중지했고 정리하지 않은 링크의 ID 를 limit 개까지 돌려준다. 순서는 없다.
+	SelectPurgeable(ctx context.Context, cutoff time.Time, limit int) ([]string, error)
 }
 
 // Tx 는 트랜잭션 안의 읽기와 쓰기이다.

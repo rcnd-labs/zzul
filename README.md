@@ -14,9 +14,26 @@ API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admi
 - 포트 변경 : `make dev API_PORT=18080 WEB_PORT=18090` (사이트의 기준 주소가 첫 실행 때 정해지므로 `make dev-reset` 후 사용)
 - `127.0.0.1` 에서만 열리는 개발용 설정이다. 운영에 쓰지 않는다.
 
+## 배포판
+
+```sh
+make dist VERSION=0.5.0
+```
+
+`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만든다. 커밋하지 않은 변경이 있으면 실패한다. `go.work` 없이 `go.mod` 의 `rcnd-common` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-common` 버전이 나온다. 설치 방법은 압축 파일 안의 `packaging/INSTALL.md` 이다. 라이선스는 MIT(`LICENSE`)이며 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담는다.
+
 ## 개발
 
-rcnd 워크스페이스(`go.work`) 안에서 빌드한다. `rcnd-common` 은 `go.mod` 에 두지 않는다.
+`rcnd-common` 은 `go.mod` 에 `require` 로 둔다. 저장소만 clone 해서 바로 빌드할 수 있다. (Go 1.27 이상, Node.js 는 웹 화면 빌드에 필요)
+
+```sh
+git clone https://github.com/rcnd-labs/zzul.git && cd zzul
+make build
+```
+
+- **rcnd 내부 개발** : rcnd 루트의 워크스페이스(`go.work`)에서 `rcnd-common` 을 로컬 디렉터리로 해석한다. `go.work` 가 있으면 `go.mod` 의 버전보다 우선한다. 이 방식으로 만든 빌드는 태그되지 않은 `rcnd-common` 을 쓸 수 있으므로 배포판은 `GOWORK=off` 로 만든다(`make dist`).
+- **`go.mod` 를 고칠 때** : `GOWORK=off go mod tidy` 로 실행한다. (워크스페이스가 켜져 있으면 의존이 어긋난다)
+- **`rcnd-common` 을 올릴 때** : 새 태그를 만든 뒤 `GOWORK=off go get github.com/rcnd-labs/rcnd-common@<태그>` 로 버전을 올린다.
 
 ```sh
 make check     # 빌드, vet, gofmt, 테스트(의존 규칙 포함)
@@ -24,8 +41,6 @@ make run-api   # config/api.yaml
 make run-web   # config/web.yaml
 curl http://127.0.0.1:8080/health/check
 ```
-
-- `experiments/` : 설계 확인용 시험. 제품 코드가 아니다.
 
 ## 관리 API 와 링크 API 사용 예
 
@@ -36,7 +51,6 @@ curl http://127.0.0.1:8080/health/check
 ```sh
 make build
 cp config/api.yaml config/api-local.yaml   # git 에 넣지 않는 파일
-bin/zzul-tool hash-password                # 비밀번호를 두 번 입력하면 해시를 출력한다
 ```
 
 `config/api-local.yaml` 끝에 더한다.
@@ -45,13 +59,14 @@ bin/zzul-tool hash-password                # 비밀번호를 두 번 입력하�
 admin:
   accounts:
     - id: admin
-      password_hash: "<hash-password 의 출력>"
+      password_hash: ""
 ```
 
-세션 서명 키(32자 이상)는 환경변수로 준다.
+비밀번호 해시와 세션 서명 키(`config/api-local.env`)를 만든다. 비밀번호는 두 번 입력한다.
 
 ```sh
-export ZZUL_ADMIN_SESSION_KEY=$(openssl rand -hex 32)
+bin/zzul-tool init --configName api-local
+set -a; . config/api-local.env; set +a      # ZZUL_ADMIN_SESSION_KEY 를 환경에 올린다
 make run-api ARGS="--configName api-local"
 ```
 
