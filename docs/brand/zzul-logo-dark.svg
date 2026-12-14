@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 -10 500 500" width="500" height="500" role="img" aria-label="zzul">
+<title>zzul logo (dark backgrounds)</title>
+<g transform="translate(270,0) scale(0.6)"><g>
+<polygon points="110,34 268,148 48,246" fill="#475569" stroke="#475569" stroke-width="26" stroke-linejoin="round"/>
+<polygon points="490,34 332,148 552,246" fill="#475569" stroke="#475569" stroke-width="26" stroke-linejoin="round"/>
+<polygon points="138,104 200,150 128,172" fill="#4FCDB8"/>
+<polygon points="462,104 400,150 472,172" fill="#4FCDB8"/>
+<path d="M 226 135 H 374 A 190 190 0 0 1 564 325 V 475 A 110 110 0 0 1 454 585 H 146 A 110 110 0 0 1 36 475 V 325 A 190 190 0 0 1 226 135 Z" fill="#DDE3EB"/>
+<rect x="60" y="280" width="480" height="167" rx="83.5" fill="#111827"/>
+<circle cx="188" cy="364" r="40" fill="#4FCDB8"/>
+<circle cx="412" cy="364" r="40" fill="#4FCDB8"/>
+<circle cx="200" cy="352" r="12" fill="#FFFFFF"/>
+<circle cx="424" cy="352" r="12" fill="#FFFFFF"/>
+<ellipse cx="300" cy="495" rx="105" ry="65" fill="#FFFFFF"/>
+<ellipse cx="300" cy="471" rx="36" ry="24" fill="#111827"/>
+</g></g>
+<rect x="210" y="300" width="480" height="180" rx="90" fill="#F1F5F9"/>
+<circle cx="262" cy="390" r="12" fill="#4FCDB8"/>
+<circle cx="638" cy="390" r="12" fill="#4FCDB8"/>
+<g transform="translate(324,365) scale(0.42)" fill="none" stroke="#111827" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+<path d="M 0 0 H 130 L 0 200 H 130"/>
+<path d="M 200 0 H 330 L 200 200 H 330"/>
+<path d="M 400 0 V 135 A 65 65 0 0 0 530 135 V 0"/>
+<path d="M 600 -80 V 200"/>
+</g>
+</svg>

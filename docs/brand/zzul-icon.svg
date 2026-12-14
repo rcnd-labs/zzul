@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="zzul">
+<title>zzul icon</title>
+<rect width="600" height="600" rx="120" fill="#111827"/>
+<g fill="none">
+<path d="M 150 160 L 330.95 160.00 A 45.0 45.0 0 0 1 360.72 238.75 L 239.28 345.85 A 45.0 45.0 0 0 0 269.05 424.60 L 450 424.6" stroke="#4FCDB8" stroke-width="84" stroke-linecap="round"/>
+<path d="M 150 160 L 330.95 160.00 A 45.0 45.0 0 0 1 360.72 238.75 L 239.28 345.85 A 45.0 45.0 0 0 0 269.05 424.60 L 356.0 424.6" stroke="#F1F5F9" stroke-width="84" stroke-linecap="butt" stroke-dasharray="30 44" stroke-dashoffset="-26.4"/>
+</g>
+<circle cx="450" cy="424.6" r="42" fill="#F1F5F9"/>
+</svg>

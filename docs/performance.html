@@ -5,14 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>성능과 설치 환경 - zzul</title>
 <meta name="description" content="zzul 의 e2-micro 실측 결과와 설치 환경의 제약 사항.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="brand/zzul-icon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="site"><div class="wrap">
-  <a class="brand" href="./"><img src="logo.svg" alt="zzul" width="48" height="48"></a>
+  <a class="brand" href="./"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/zzul-logo-dark.svg">
+      <img src="brand/zzul-logo.svg" alt="zzul" width="48" height="48">
+    </picture></a>
   <nav aria-label="주 메뉴">
     <a href="./">소개</a>
     <a href="performance.html" aria-current="page">성능과 환경</a>

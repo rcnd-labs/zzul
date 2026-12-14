@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="zzul">
+<title>zzul mark (light backgrounds)</title>
+<g fill="none">
+<path d="M 150 160 L 344.18 160.00 A 40.0 40.0 0 0 1 370.64 230.00 L 229.36 354.60 A 40.0 40.0 0 0 0 255.82 424.60 L 450 424.6" stroke="#4FCDB8" stroke-width="74" stroke-linecap="round"/>
+<path d="M 150 160 L 344.18 160.00 A 40.0 40.0 0 0 1 370.64 230.00 L 229.36 354.60 A 40.0 40.0 0 0 0 255.82 424.60 L 361.0 424.6" stroke="#111827" stroke-width="74" stroke-linecap="butt" stroke-dasharray="26 40" stroke-dashoffset="-24.0"/>
+</g>
+<circle cx="450" cy="424.6" r="37" fill="#111827"/>
+</svg>

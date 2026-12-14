@@ -5,14 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zzul - 직접 설치해 운영하는 단축 URL 서버</title>
 <meta name="description" content="zzul 은 일반 Linux 서버에 실행 파일로 설치해 운영하는 단축 URL 서버입니다. SQLite 와 Litestream 으로 별도 DB 서버 없이 동작합니다.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="brand/zzul-icon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="site"><div class="wrap">
-  <a class="brand" href="./"><img src="logo.svg" alt="zzul" width="48" height="48"></a>
+  <a class="brand" href="./"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/zzul-logo-dark.svg">
+      <img src="brand/zzul-logo.svg" alt="zzul" width="48" height="48">
+    </picture></a>
   <nav aria-label="주 메뉴">
     <a href="./" aria-current="page">소개</a>
     <a href="performance.html">성능과 환경</a>
@@ -25,7 +28,7 @@
 <main class="wrap">
 <section class="hero">
   <h1>직접 설치해 운영하는 단축 URL 서버</h1>
-  <p>긴 URL 을 짧은 주소로 바꾸고 목적지로 안내합니다. 일반 Linux 서버(VM) 한 대에 실행 파일로 설치하며, 별도의 DB 서버가 필요 없습니다.</p>
+  <p>긴 URL 을 짧은 주소로 줄여서 사용할 수 있게 합니다. 일반 Linux 서버(VM) 한 대에 실행 파일로 설치하며, 별도의 DB 서버가 필요 없습니다.</p>
   <div class="btns">
     <a class="btn primary" href="https://github.com/rcnd-labs/zzul/releases">배포판 받기</a>
     <a class="btn" href="https://github.com/rcnd-labs/zzul/blob/main/packaging/INSTALL.md">설치 안내</a>
@@ -35,12 +38,12 @@
 
 <h2 id="features">특징</h2>
 <div class="grid">
-  <div class="card"><h3>가볍게 운영</h3><p>SQLite 를 로컬 디스크에 두고, Litestream 으로 Cloud Storage, S3 호환 저장소, 다른 디스크에 복제합니다. 지정한 시점으로 되돌릴 수 있습니다.</p></div>
-  <div class="card"><h3>API 와 전달의 분리</h3><p>링크의 생성·복원은 API 서버가, 사용자의 접속을 목적지로 보내는 일은 웹 서버가 맡습니다. Apache 나 nginx 뒤에 둡니다.</p></div>
-  <div class="card"><h3>임의 코드와 지정 코드</h3><p>SMS 용 임의 코드는 목적지가 바뀌지 않고, 캠페인용 지정 코드(별칭)는 목적지를 바꿀 수 있습니다.</p></div>
-  <div class="card"><h3>관리자 화면</h3><p>사이트, 업무 그룹, API 키, 링크, 클릭 집계, 시스템 상태를 한 화면에서 관리합니다.</p></div>
+  <div class="card"><h3>가볍게 운영</h3><p>별도의 DB 없이 로컬 디스크에 SQLite 를 사용하고, Cloud Storage, S3 호환 저장소나 다른 디스크에 복제하여, 필요에 따라 지정한 시점으로 되돌릴 수 있습니다.</p></div>
+  <div class="card"><h3>API 와 전달의 분리</h3><p>링크의 생성·복원은 API 서버가, 사용자의 접속을 목적지로 보내는 일은 웹 서버가 맡습니다. Apache 나 nginx 뒤에 위치합니다.</p></div>
+  <div class="card"><h3>임의 코드와 지정 코드</h3><p>추측하기 어려운 임의 코드를 자동으로 만들거나, 읽기 쉬운 코드(별칭)를 직접 지정할 수 있습니다.</p></div>
+  <div class="card"><h3>관리자 화면</h3><p>단축 URL 은 사이트와 업무 그룹 단위로 관리합니다. 관리자 화면에서 API 키와 링크를 관리하고, 클릭 집계와 시스템 상태를 확인할 수 있습니다.</p></div>
   <div class="card"><h3>일괄 생성과 도메인 제한</h3><p>링크를 1,000건까지 한 번에 만들고, 사이트가 허용한 도메인으로만 보낼 수 있습니다.</p></div>
-  <div class="card"><h3>개인정보를 모으지 않음</h3><p>클릭한 사용자를 식별하지 않고 링크 단위로만 집계합니다.</p></div>
+  <div class="card"><h3>유효 기간과 중지</h3><p>업무 그룹마다 링크의 유효 기간(5분~1년)을 정합니다. 만료되거나 중지한 링크는 안내 화면을 보여 줍니다.</p></div>
 </div>
 
 <h2 id="architecture">구성</h2>
