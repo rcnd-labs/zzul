@@ -17,8 +17,9 @@ body {
 a { color: var(--accent); }
 header.site { border-bottom: 1px solid var(--line); background: var(--card); }
 .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
-header.site .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-top: 14px; padding-bottom: 14px; }
-header.site .brand { font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
+header.site .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-top: 8px; padding-bottom: 8px; }
+header.site .brand { display: inline-flex; line-height: 0; }
+header.site .brand img { display: block; }
 header.site nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-left: auto; }
 header.site nav a { text-decoration: none; color: var(--muted); }
 header.site nav a:hover, header.site nav a[aria-current] { color: var(--accent); }
