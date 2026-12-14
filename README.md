@@ -241,6 +241,6 @@ make dist VERSION=0.5.1
 
 ## 기여와 보안, 라이선스
 
-- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다.
+- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따른다.
 - 보안 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](SECURITY.md) 의 비공개 신고를 이용한다.
 - 라이선스 : [MIT](LICENSE). 배포판에는 제3자 라이선스 고지(`THIRD_PARTY_NOTICES.txt`)가 함께 들어 있다.
