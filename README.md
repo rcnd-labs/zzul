@@ -6,7 +6,7 @@
 
 ## 성능과 설치 환경
 
-가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고 링크 100만 건(DB 약 0.4GB)으로 잰 결과이다. (2026-12-09, 부하는 `e2-medium` 에서 내부 IP 로 전송)
+가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고 링크 100만 건(DB 약 0.4GB)으로 잰 결과이다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
 
 | 항목 | 목표 | 측정 |
 |---|---|---|
@@ -40,7 +40,7 @@ API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admi
 ## 배포판
 
 ```sh
-make dist VERSION=0.5.0
+make dist VERSION=0.5.1
 ```
 
 `dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만든다. 커밋하지 않은 변경이 있으면 실패한다. `go.work` 없이 `go.mod` 의 `rcnd-common` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-common` 버전이 나온다. 설치 방법은 압축 파일 안의 `packaging/INSTALL.md` 이다. 라이선스는 MIT(`LICENSE`)이며 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담는다.
