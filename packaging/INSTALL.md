@@ -42,22 +42,19 @@ sudo install -m 0644 packaging/systemd/zzul-api.service packaging/systemd/zzul-w
 
 ## 4. API 서버 설정
 
-### 관리자 계정
+### 관리자 계정과 세션 키
 
 ```sh
-/opt/zzul/bin/zzul-tool hash-password        # 비밀번호를 두 번 입력하면 해시를 출력한다
+sudo /opt/zzul/bin/zzul-tool init --configPath /etc/zzul     # 비밀번호를 두 번 입력한다
 ```
 
-출력한 해시를 `/etc/zzul/api.yaml` 의 `admin.accounts[0].password_hash` 에 넣는다. 계정을 바꾸면 API 서버를 재기동해야 반영된다.
+한 번에 두 가지를 한다.
+- 입력한 비밀번호의 해시를 `/etc/zzul/api.yaml` 의 `admin.accounts` 에 있는 `admin` 계정에 넣는다. 다른 계정 ID 는 `--admin <ID>` 로 고른다(그 ID 가 `api.yaml` 에 있어야 한다).
+- 세션 서명 키(32바이트 난수)를 만들어 `/etc/zzul/api.env` 의 `ZZUL_ADMIN_SESSION_KEY` 에 넣는다(권한 0600). 파일의 다른 줄(복제 인증 정보 등)은 그대로 둔다.
 
-### 세션 키
+이미 값이 있으면 덮어쓰지 않는다. 비밀번호를 바꾸거나 키를 새로 만들려면 `--force` 를 붙인다. 키를 바꾸면 모든 로그인이 무효가 되고, 계정을 바꾸면 API 서버를 재기동해야 반영된다. 비밀번호는 인자로 받지 않는다.
 
-```sh
-sudo install -m 0600 /dev/null /etc/zzul/api.env
-echo "ZZUL_ADMIN_SESSION_KEY=$(openssl rand -hex 32)" | sudo tee /etc/zzul/api.env >/dev/null
-```
-
-세션 키는 32자 이상이어야 하며, 바꾸면 모든 로그인이 무효가 된다.
+직접 하려면 `zzul-tool hash-password` 의 출력을 `api.yaml` 의 `password_hash` 에 넣고, `openssl rand -hex 32` 의 값을 `ZZUL_ADMIN_SESSION_KEY=` 로 `api.env` 에 둔다(32자 이상).
 
 ### 백업(복제) 설정
 

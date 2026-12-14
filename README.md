@@ -51,7 +51,6 @@ curl http://127.0.0.1:8080/health/check
 ```sh
 make build
 cp config/api.yaml config/api-local.yaml   # git 에 넣지 않는 파일
-bin/zzul-tool hash-password                # 비밀번호를 두 번 입력하면 해시를 출력한다
 ```
 
 `config/api-local.yaml` 끝에 더한다.
@@ -60,13 +59,14 @@ bin/zzul-tool hash-password                # 비밀번호를 두 번 입력하�
 admin:
   accounts:
     - id: admin
-      password_hash: "<hash-password 의 출력>"
+      password_hash: ""
 ```
 
-세션 서명 키(32자 이상)는 환경변수로 준다.
+비밀번호 해시와 세션 서명 키(`config/api-local.env`)를 만든다. 비밀번호는 두 번 입력한다.
 
 ```sh
-export ZZUL_ADMIN_SESSION_KEY=$(openssl rand -hex 32)
+bin/zzul-tool init --configName api-local
+set -a; . config/api-local.env; set +a      # ZZUL_ADMIN_SESSION_KEY 를 환경에 올린다
 make run-api ARGS="--configName api-local"
 ```
 
