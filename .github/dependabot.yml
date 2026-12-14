@@ -38,3 +38,7 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # vue-tsc 가 TypeScript 7 을 지원할 때까지 주 버전 갱신은 하지 않는다. (타입 검사가 돌지 않는다)
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

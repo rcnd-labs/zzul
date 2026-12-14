@@ -1,6 +1,7 @@
 <!-- S04 링크 상세 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { api, sitesWithGroups, type LinkDetail } from '../api'
 import { errorText } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -10,6 +11,14 @@ import { actorText, dateTime, LINK_STATUS, shortText } from '../lib/format'
 import { useLoad } from '../lib/load'
 
 const props = defineProps<{ linkId: string }>()
+const router = useRouter()
+
+// 목록에서 들어왔으면 이전 화면(필터와 위치 유지)으로, 직접 열었으면 목록으로 간다.
+// vue-router 는 이전 위치를 브라우저 history.state 의 back 에 둔다.
+function goBack() {
+  if (window.history.state?.back) router.back()
+  else router.push('/links')
+}
 
 const link = ref<LinkDetail>()
 const target = ref('')
@@ -55,7 +64,7 @@ async function change(fn: () => Promise<LinkDetail>) {
 </script>
 
 <template>
-  <RouterLink to="/links" class="text-primary text-decoration-none" @click.prevent="$router.options.history.state.back ? $router.back() : $router.push('/links')">‹ 링크</RouterLink>
+  <RouterLink to="/links" class="text-primary text-decoration-none" @click.prevent="goBack">‹ 링크</RouterLink>
 
   <StateBlock v-if="!page.data.value || !link" class="mt-4" :loading="page.loading.value" :error="page.error.value" @retry="page.load" />
   <template v-else>
