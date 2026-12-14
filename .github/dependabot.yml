@@ -1,0 +1,40 @@
+version: 2
+updates:
+  # GitHub Actions (워크플로의 액션은 커밋 해시로 고정되어 있어 갱신 PR 로 올린다)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "ci"
+
+  # Go 모듈 (rcnd-common 포함)
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "deps"
+    groups:
+      go-minor-patch:
+        update-types: [minor, patch]
+
+  # 관리자 화면(frontend)의 npm 패키지
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "deps"
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
