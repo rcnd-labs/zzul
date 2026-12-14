@@ -1,0 +1,57 @@
+name: 버그 신고
+description: 동작이 문서나 기대와 다릅니다.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **보안 취약점은 여기에 올리지 마세요.** [비공개로 신고](https://github.com/rcnd-labs/zzul/security/advisories/new)해 주세요.
+        로그와 설정을 붙일 때는 API 키, 세션 키, 비밀번호 해시, 복제 저장소의 인증 정보를 지워 주세요.
+  - type: input
+    id: version
+    attributes:
+      label: 버전
+      description: "`/opt/zzul/bin/zzul-api --version` 의 출력, 또는 릴리스 번호(예: v0.5.0)"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: 구성 요소
+      options:
+        - API 서버 (zzul-api)
+        - 웹 서버 (zzul-web)
+        - 관리자 화면
+        - 운영 도구 (zzul-tool)
+        - 설치 파일·문서 (packaging, INSTALL.md)
+        - 잘 모르겠음
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 환경
+      description: 운영체제와 아키텍처(amd64, arm64), 사양(vCPU, 메모리), 앞단 프록시(nginx, Apache), 복제 저장소 종류를 적어 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+      description: 처음부터 따라 할 수 있도록 순서대로 적어 주세요. 요청이라면 `curl` 예시가 좋습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 동작
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 동작
+      description: 오류 메시지와 로그(`journalctl -u zzul-api -n 50` 등)를 붙여 주세요.
+      render: shell
+    validations:
+      required: true
