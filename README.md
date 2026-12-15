@@ -17,16 +17,16 @@
 
 ## 프로젝트 개요
 
-긴 URL 을 짧은 주소로 줄여 주는 단축 URL 서비스이다. Go 로 만들어진 실행파일을 서버(Linux)에 설치하여, 별도의 DB 서버와 연동하지 않고 운영한다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성되고, 내부적으로 정보를 로컬의 SQLite 에 저장하며, Litestream 을 이용하여 별도의 위치나 저장소에 백업하고, 복구할 수 있다. 웹 서버는 기존의 Apache, nginx 등과 같은 서버를 경유하여 서비스될 수 있다.
+긴 URL 을 짧은 주소로 줄여 주는 단축 URL 서비스입니다. Go 로 만들어진 실행파일을 서버(Linux)에 설치하여, 별도의 DB 서버와 연동하지 않고 운영합니다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성되고, 내부적으로 정보를 로컬의 SQLite 에 저장하며, Litestream 을 이용하여 별도의 위치나 저장소에 백업하고 복구할 수 있습니다. 웹 서버는 기존의 Apache, nginx 등과 같은 서버를 경유하여 서비스될 수 있습니다.
 
 ### 특징
 
-- **가볍게 운영** : SQLite 를 로컬 디스크에 두고, Cloud Storage, S3 호환 저장소나 다른 디스크에 복제하며 지정한 시점으로 되돌릴 수 있다.
-- **API 와 전달의 분리** : 링크의 생성·복원은 API 서버가, 사용자의 접속을 목적지로 보내는 일은 웹 서버가 맡는다. nginx 나 Apache 뒤에 둔다.
-- **임의 코드와 지정 코드** : 추측하기 어려운 임의 코드를 자동으로 만들거나, 읽기 쉬운 코드(별칭)를 직접 지정할 수 있다.
-- **관리자 화면** : 사이트와 업무 그룹 단위로 관리하며, API 키와 링크를 관리하고 클릭 집계와 시스템 상태를 확인한다.
-- **일괄 생성과 도메인 제한** : 링크를 1,000건까지 한 번에 만들고, 사이트가 허용한 도메인으로만 보낼 수 있다.
-- **유효 기간과 중지** : 업무 그룹마다 링크의 유효 기간(5분에서 1년)을 정하고, 만료되거나 중지한 링크는 안내 화면을 보여 준다.
+- **가볍게 운영** : SQLite 를 로컬 디스크에 두고 Cloud Storage, S3 호환 저장소, 다른 디스크에 복제함. 지정한 시점으로 복구 가능
+- **API 와 전달의 분리** : 링크의 생성·복원은 API 서버, 접속을 목적지로 보내는 일은 웹 서버가 담당함. nginx 나 Apache 뒤에 배치
+- **임의 코드와 지정 코드** : 추측하기 어려운 임의 코드를 자동 생성하거나, 읽기 쉬운 코드(별칭)를 직접 지정할 수 있음
+- **관리자 화면** : 사이트와 업무 그룹 단위로 API 키와 링크를 관리하고, 클릭 집계와 시스템 상태를 확인함
+- **일괄 생성과 도메인 제한** : 링크를 한 번에 1,000건까지 생성하고, 사이트가 허용한 도메인으로만 연결할 수 있음
+- **유효 기간과 중지** : 업무 그룹마다 링크의 유효 기간(5분에서 1년)을 정함. 만료되거나 중지한 링크는 안내 화면을 표시
 
 ## 아키텍처
 
@@ -39,7 +39,7 @@
 관리자 ── 관리자 화면 ───────────────────────┘
 ```
 
-웹 서버는 데이터를 저장하지 않고 API 서버에만 의존한다. DB 에 접근하는 것은 API 서버뿐이며, 관리자 화면도 API 서버가 제공한다.
+웹 서버는 데이터를 저장하지 않고 API 서버에만 의존합니다. DB 에 접근하는 것은 API 서버뿐이며, 관리자 화면도 API 서버가 제공합니다.
 
 ## 설치
 
@@ -49,15 +49,15 @@
 |---|---|
 | 서버 | Linux(x86_64 또는 arm64), systemd |
 | 사양 | 1 vCPU, 메모리 1GB 이상. 디스크는 링크 100만 건에 약 0.5GB |
-| 도메인과 인증서 | 단축 URL 에 쓸 도메인(예: `s.example.com`)과 TLS 인증서 |
-| 프록시 | nginx 또는 Apache. 웹 서버 앞에서 TLS 와 도메인을 맡는다 |
+| 도메인과 인증서 | 단축 URL 에 사용할 도메인(예: `s.example.com`)과 TLS 인증서 |
+| 프록시 | nginx 또는 Apache. 웹 서버 앞에서 TLS 와 도메인을 담당 |
 | 백업 저장소 | Cloud Storage, S3 호환 저장소, 다른 디스크 경로 중 하나 (권장) |
 
-Go 나 Node.js 는 필요하지 않다. 배포판에 실행 파일이 모두 들어 있다.
+Go 나 Node.js 는 필요하지 않습니다. 배포판에 실행 파일이 모두 들어 있습니다.
 
 ### 2. 내려받기와 검증
 
-[Releases](https://github.com/rcnd-labs/zzul/releases) 에서 서버의 CPU 에 맞는 압축 파일과 `SHA256SUMS` 를 받는다.
+[Releases](https://github.com/rcnd-labs/zzul/releases) 에서 서버의 CPU 에 맞는 압축 파일과 `SHA256SUMS` 를 받습니다.
 
 ```sh
 VERSION=0.5.1
@@ -75,7 +75,7 @@ bin/zzul-api --version
 
 ### 3. 설치
 
-실행 파일, 설정 파일, systemd 서비스 파일을 배치한다.
+실행 파일, 설정 파일, systemd 서비스 파일을 배치합니다.
 
 ```sh
 sudo useradd --system --home-dir /var/lib/zzul --shell /usr/sbin/nologin zzul
@@ -90,26 +90,26 @@ sudo install -m 0640 -o root -g zzul packaging/config/web.yaml.example /etc/zzul
 sudo install -m 0644 packaging/systemd/zzul-api.service packaging/systemd/zzul-web.service /etc/systemd/system/
 ```
 
-데이터(`/var/lib/zzul`)와 로그(`/var/log/zzul`) 디렉터리는 서비스가 처음 시작할 때 만들어진다.
+데이터(`/var/lib/zzul`)와 로그(`/var/log/zzul`) 디렉터리는 서비스가 처음 시작할 때 만들어집니다.
 
 ### 4. 관리자 계정 설정
 
-관리자 비밀번호와 세션 서명 키를 만든다. 비밀번호는 두 번 입력한다.
+관리자 비밀번호와 세션 서명 키를 만듭니다. 비밀번호는 두 번 입력합니다.
 
 ```sh
 sudo /opt/zzul/bin/zzul-tool init --configPath /etc/zzul
 ```
 
-입력한 비밀번호의 해시를 `/etc/zzul/api.yaml` 의 `admin` 계정에 넣고, 세션 서명 키를 `/etc/zzul/api.env` 에 만든다. 이미 값이 있으면 덮어쓰지 않는다.
+입력한 비밀번호의 해시는 `/etc/zzul/api.yaml` 의 `admin` 계정에 넣고, 세션 서명 키는 `/etc/zzul/api.env` 에 만듭니다. 이미 값이 있으면 덮어쓰지 않습니다.
 
 ### 5. 백업(복제) 설정
 
-`/etc/zzul/api.yaml` 의 `replica.url` 에 백업 저장소를 지정한다. 설정하지 않으면 백업 없이 동작하며 시작할 때 경고를 남긴다.
+`/etc/zzul/api.yaml` 의 `replica.url` 에 백업 저장소를 지정합니다. 설정하지 않으면 백업 없이 동작하며, 시작할 때 경고를 남깁니다.
 
 | 저장소 | 주소 | 인증 |
 |---|---|---|
-| Cloud Storage | `gs://<버킷>/zzul` | VM 의 서비스 계정에 버킷의 `Storage Object Admin` 을 준다 |
-| S3 호환 | `s3://<버킷>/zzul` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` 을 `/etc/zzul/api.env` 에 둔다 |
+| Cloud Storage | `gs://<버킷>/zzul` | VM 의 서비스 계정에 버킷의 `Storage Object Admin` 부여 |
+| S3 호환 | `s3://<버킷>/zzul` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` 을 `/etc/zzul/api.env` 에 설정 |
 | 다른 디스크 | `file:///mnt/backup/zzul` | `zzul` 사용자가 쓸 수 있는 경로 |
 
 ```yaml
@@ -117,11 +117,11 @@ replica:
   url: "gs://my-bucket/zzul"
 ```
 
-Cloud Storage 는 권한을 먼저 준 뒤 기동한다. 권한이 없으면 서버는 동작하지만 복제가 되지 않고 로그에 `litestream:` 오류(403)가 쌓인다.
+Cloud Storage 는 권한을 먼저 부여한 뒤 기동해야 합니다. 권한이 없으면 서버는 동작하지만 복제가 되지 않고, 로그에 `litestream:` 오류(403)가 쌓입니다.
 
 ## 서버 구동
 
-API 서버, 관리자 화면, 웹 서버 순서로 진행한다. 웹 서버가 쓰는 키를 관리자 화면에서 발급하기 때문이다.
+API 서버, 관리자 화면, 웹 서버 순서로 진행합니다. 웹 서버가 사용하는 키를 관리자 화면에서 발급하기 때문입니다.
 
 ### API 서버 구동
 
@@ -133,54 +133,54 @@ curl http://127.0.0.1:8080/health/check        # {"status":"ok"}
 journalctl -u zzul-api -n 30                   # 로그 확인
 ```
 
-설정이 잘못되면 기동하지 않고 원인을 로그로 남긴다. API 서버는 한 대만 실행한다.
+설정이 잘못되면 기동하지 않고 원인을 로그로 남깁니다. API 서버는 한 대만 실행합니다.
 
 ### 관리자 화면
 
-관리자 화면은 API 서버가 `/admin/` 으로 제공한다. 로그인 쿠키가 `Secure` 라서 HTTPS 이거나 `localhost` 에서만 로그인할 수 있다. 서버에 직접 접속할 수 없으면 SSH 터널을 쓴다.
+관리자 화면은 API 서버가 `/admin/` 으로 제공합니다. 로그인 쿠키가 `Secure` 이므로 HTTPS 이거나 `localhost` 에서만 로그인할 수 있습니다. 서버에 직접 접속할 수 없으면 SSH 터널을 사용합니다.
 
 ```sh
-ssh -L 8080:127.0.0.1:8080 <서버>              # 그리고 브라우저에서 http://localhost:8080/admin/ 을 연다
+ssh -L 8080:127.0.0.1:8080 <서버>              # 이후 브라우저에서 http://localhost:8080/admin/ 접속
 ```
 
-`zzul-tool init` 에서 정한 관리자 계정(`admin`)과 비밀번호로 로그인하고, 아래 순서로 등록한다.
+`zzul-tool init` 에서 정한 관리자 계정(`admin`)과 비밀번호로 로그인하고, 아래 순서로 등록합니다.
 
-1. **사이트** : 이름과 기준 주소(`https://s.example.com`)를 등록한다. 기준 주소의 호스트가 단축 URL 의 도메인이다. 링크가 생긴 뒤에는 바꾸지 않는다.
-2. **업무 그룹** : `group_id`(API 요청에 쓰는 값), 이름, 링크 유효 기간(5분에서 1년)을 등록한다.
+1. **사이트** : 이름과 기준 주소(`https://s.example.com`) 등록. 기준 주소의 호스트가 단축 URL 의 도메인이 됨. 링크 생성 후에는 변경하지 않음
+2. **업무 그룹** : `group_id`(API 요청에 사용), 이름, 링크 유효 기간(5분에서 1년) 등록
 3. **API 키** :
    - 웹 서버용 `resolve` 키 : 단축 URL 의 목적지를 조회하는 권한
-   - 링크를 만드는 외부 시스템용 `write` 키 : 사이트(필요하면 업무 그룹) 단위
+   - 외부 시스템용 `write` 키 : 링크를 생성·관리하는 권한. 사이트(필요하면 업무 그룹) 단위로 발급
 
-API 키 원문은 발급 직후 한 번만 보인다. 안전한 곳에 보관한다. 화면에서는 링크 검색과 중지·재개, 클릭 집계, 시스템 상태(백업 복제 시각 포함)도 볼 수 있다.
+API 키 원문은 발급 직후 한 번만 표시됩니다. 안전한 곳에 보관하세요. 화면에서는 링크 검색과 중지·재개, 클릭 집계, 시스템 상태(백업 복제 시각 포함)도 확인할 수 있습니다.
 
 ### 웹 서버 구동
 
-관리자 화면에서 받은 `resolve` 키를 설정하고 기동한다.
+관리자 화면에서 받은 `resolve` 키를 설정하고 기동합니다.
 
 ```sh
 sudo install -m 0600 /dev/null /etc/zzul/web.env
 echo "ZZUL_API_KEY=<resolve 키>" | sudo tee /etc/zzul/web.env >/dev/null
 sudo systemctl enable --now zzul-web
 
-curl -I http://127.0.0.1:8090/                 # 404(안내 화면)가 오면 정상이다
+curl -I http://127.0.0.1:8090/                 # 404(안내 화면)이면 정상
 ```
 
-웹 서버의 주요 설정은 `/etc/zzul/web.yaml` 에 있다.
+웹 서버의 주요 설정은 `/etc/zzul/web.yaml` 에 있습니다.
 
 | 설정 | 기본값 | 내용 |
 |---|---|---|
 | `api.url` | `http://127.0.0.1:8080` | API 서버 주소 |
 | `api.key` (`ZZUL_API_KEY`) | 필수 | `resolve` 키 |
-| `api.timeout` | `2s` | 넘으면 안내 화면(일시 오류)을 보여 준다 |
-| `trust_forwarded_host` | `false` | 프록시가 `Host` 를 바꾸는 구성에서 `true` |
+| `api.timeout` | `2s` | 초과하면 안내 화면(일시 오류) 표시 |
+| `trust_forwarded_host` | `false` | 프록시가 `Host` 를 바꾸는 구성에서 `true` 로 설정 |
 | `trusted_proxy_hops` | `1` | 앞에 있는 프록시 수. 프록시 없이 직접 받으면 `0` |
-| `rate_limit.not_found_per_minute` | `30` | IP 별. `0` 이면 제한하지 않음 |
+| `rate_limit.not_found_per_minute` | `30` | IP 별 제한. `0` 이면 제한 없음 |
 
-그다음 프록시(nginx 또는 Apache)가 단축 URL 의 도메인을 받아 웹 서버(`127.0.0.1:8090`)로 전달하게 한다. `packaging/nginx/zzul.conf`, `packaging/apache/zzul.conf` 를 고쳐 쓴다.
+그다음 프록시(nginx 또는 Apache)가 단축 URL 의 도메인을 받아 웹 서버(`127.0.0.1:8090`)로 전달하게 합니다. `packaging/nginx/zzul.conf`, `packaging/apache/zzul.conf` 를 고쳐서 사용합니다.
 
-- 도메인(`server_name`/`ServerName`)과 인증서 경로를 바꾼다.
-- **`Host` 를 유지한다.** 접속한 도메인으로 사이트를 판정한다.
-- 프록시를 한 대 거치면 `trusted_proxy_hops: 1`(기본)이다. 프록시 없이 직접 받으면 `0` 이다.
+- 도메인(`server_name`/`ServerName`)과 인증서 경로 변경
+- **`Host` 유지** : 접속한 도메인으로 사이트를 판정함
+- 프록시를 한 대 거치면 `trusted_proxy_hops: 1`(기본), 프록시 없이 직접 받으면 `0`
 
 ```sh
 curl -I https://s.example.com/<코드>           # 302 Location: 목적지
@@ -188,7 +188,7 @@ curl -I https://s.example.com/<코드>           # 302 Location: 목적지
 
 ### 백업과 복구
 
-복제를 설정하면 변경이 1초 간격으로 복제본에 반영된다. 디스크를 잃으면 같은 `replica.url` 로 새 서버에 설치하고 DB 파일 없이 기동하면 복제본에서 복원한다. 특정 시점으로 되돌리려면 서버를 멈추고 실행한다.
+복제를 설정하면 변경 사항이 1초 간격으로 복제본에 반영됩니다. 디스크를 잃은 경우에는 같은 `replica.url` 로 새 서버에 설치하고 DB 파일 없이 기동하면, 복제본에서 복원합니다. 특정 시점으로 되돌리려면 서버를 멈추고 실행합니다.
 
 ```sh
 sudo systemctl stop zzul-api
@@ -196,35 +196,35 @@ sudo -u zzul sh -c 'cd /var/lib/zzul && /opt/zzul/bin/zzul-tool restore --config
 sudo systemctl start zzul-api
 ```
 
-업그레이드와 롤백, 문제 해결은 [설치 안내](packaging/INSTALL.md)를 참고한다.
+업그레이드와 롤백, 문제 해결은 [설치 안내](packaging/INSTALL.md)를 참고하세요.
 
 ## 외부 시스템에서 API 요청하기
 
-zzul 은 외부 시스템(업무 시스템, 알림 발송 서버 등)이 API 로 단축 URL 을 만들어 쓰는 구조이다. 요청은 관리자 화면에서 발급한 `write` 키를 `Authorization: Bearer` 로 보낸다. 아래는 `curl` 예시이고, 어떤 언어의 HTTP 클라이언트로도 같은 요청을 보내면 된다.
+zzul 은 외부 시스템(업무 시스템, 알림 발송 서버 등)이 API 로 단축 URL 을 만들어 사용하는 구조입니다. 요청은 관리자 화면에서 발급한 `write` 키를 `Authorization: Bearer` 로 보냅니다. 아래는 `curl` 예시이며, 어떤 언어의 HTTP 클라이언트로도 같은 요청을 보낼 수 있습니다.
 
 ```sh
 API=http://127.0.0.1:8080          # API 서버 주소
 KEY=<write 키>
 ```
 
-- API 서버는 기본적으로 `127.0.0.1:8080` 만 연다. 같은 서버의 시스템이 호출하면 그대로 쓰고, 다른 서버에서 호출하면 `/etc/zzul/api.yaml` 의 `server.listen` 을 사설 IP 로 바꾼다. 인터넷에 직접 열지 말고 방화벽이나 프록시(TLS)로 접근할 곳을 제한한다.
-- 요청과 응답은 JSON 이다. 오류는 `{"code": "...", "message": "..."}` 로 돌아온다.
+- API 서버는 기본적으로 `127.0.0.1:8080` 만 개방함. 같은 서버의 시스템이 호출하면 그대로 사용하고, 다른 서버에서 호출하면 `/etc/zzul/api.yaml` 의 `server.listen` 을 사설 IP 로 변경함. 인터넷에 직접 개방하지 않고 방화벽이나 프록시(TLS)로 접근 대상을 제한할 것
+- 요청과 응답은 JSON. 오류는 `{"code": "...", "message": "..."}` 형태로 반환됨
 
 ### 링크 만들기
 
 ```sh
-# 임의 코드 : 추측하기 어려운 코드를 자동으로 만든다
+# 임의 코드 : 추측하기 어려운 코드를 자동 생성
 curl -s -H "Authorization: Bearer $KEY" \
   -d '{"group_id":"notice","target_url":"https://example.com/events/1"}' $API/v1/links
 
-# 지정 코드(별칭) : 읽기 쉬운 코드를 직접 정한다
+# 지정 코드(별칭) : 읽기 쉬운 코드를 직접 지정
 curl -s -H "Authorization: Bearer $KEY" \
   -d '{"group_id":"notice","target_url":"https://example.com/sale","code":"summer-sale"}' $API/v1/links
 ```
 
-응답의 `short_url` 이 사용자에게 전달할 단축 URL 이다. `ttl`(예: `"72h"`)로 링크의 유효 기간을 정할 수 있고, 생략하면 업무 그룹의 유효 기간을 쓴다. 임의 코드는 업무 그룹의 유효 기간보다 길게 정할 수 없다.
+응답의 `short_url` 이 사용자에게 전달할 단축 URL 입니다. `ttl`(예: `"72h"`)로 링크의 유효 기간을 정할 수 있으며, 생략하면 업무 그룹의 유효 기간을 사용합니다. 임의 코드는 업무 그룹의 유효 기간보다 길게 정할 수 없습니다.
 
-한 번에 최대 1,000건을 만들려면 일괄 생성을 쓴다.
+한 번에 최대 1,000건을 만들려면 일괄 생성을 사용합니다.
 
 ```sh
 curl -s -H "Authorization: Bearer $KEY" \
@@ -239,7 +239,7 @@ curl -s -H "Authorization: Bearer $KEY" -G \
   --data-urlencode "short_url=https://s.example.com/summer-sale" $API/v1/resolve
 ```
 
-만료, 중지, 없는 링크는 `LINK_EXPIRED`, `LINK_DISABLED`, `LINK_NOT_FOUND` 오류로 돌아온다.
+만료, 중지, 없는 링크는 `LINK_EXPIRED`, `LINK_DISABLED`, `LINK_NOT_FOUND` 오류로 반환됩니다.
 
 ### 링크 조회와 관리
 
@@ -253,13 +253,13 @@ curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/disable          
 curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable             # 재개
 ```
 
-중지하거나 목적지를 바꾸면 웹 서버의 캐시(`cache.ttl`, 기본 30초)가 끝날 때까지 이전 값이 남을 수 있다.
+중지하거나 목적지를 바꾸면 웹 서버의 캐시(`cache.ttl`, 기본 30초)가 끝날 때까지 이전 값이 남을 수 있습니다.
 
 ## API 목록
 
 ### 링크 API
 
-외부 시스템이 쓰는 API 이다. `write` 키로 호출하며, `resolve` 키는 `resolve` 와 `clicks` 만 호출할 수 있다.
+외부 시스템이 사용하는 API 입니다. `write` 키로 호출하며, `resolve` 키는 `resolve` 와 `clicks` 만 호출할 수 있습니다.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
@@ -276,13 +276,13 @@ curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable           
 
 ### 관리 API
 
-관리자 화면이 쓰는 API 이다. `/admin/api/login` 으로 로그인한 세션 쿠키로 호출한다. 링크 관련 경로는 `/admin/api/links` 아래에 링크 API 와 같은 형태로 있고, 링크를 만들 때는 본문에 `site_id` 를 더한다.
+관리자 화면이 사용하는 API 입니다. `/admin/api/login` 으로 로그인한 세션 쿠키로 호출합니다. 링크 관련 경로는 `/admin/api/links` 아래에 링크 API 와 같은 형태로 있으며, 링크를 만들 때는 본문에 `site_id` 를 추가합니다.
 
 | 메서드 | 경로 (`/admin/api` 아래) | 본문 |
 |---|---|---|
 | POST | `/login`, `/logout` | `id`, `password` |
 | GET, POST | `/sites` | `site_name`, `base_url` |
-| PATCH | `/sites/{siteId}` | `site_name`, `base_url`, `status_type`. 호스트를 바꾸면 배포한 단축 URL 이 열리지 않는다 |
+| PATCH | `/sites/{siteId}` | `site_name`, `base_url`, `status_type`. 호스트를 변경하면 배포한 단축 URL 이 열리지 않음 |
 | GET, POST | `/sites/{siteId}/groups` | `group_id`, `group_name`, `link_ttl` |
 | PATCH | `/sites/{siteId}/groups/{groupId}` | `group_name`, `link_ttl`, `status_type` |
 | GET, POST | `/keys` | `key_name`, `permission_type`, `site_id`, `group_id` |
@@ -290,7 +290,7 @@ curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable           
 
 ## 성능과 설치 환경
 
-가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고 링크 100만 건(DB 약 0.4GB)으로 측정한 결과이다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
+가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고, 링크 100만 건(DB 약 0.4GB)으로 측정한 결과입니다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
 
 | 항목 | 목표 | 측정 |
 |---|---|---|
@@ -301,16 +301,17 @@ curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable           
 | 강제 종료(`kill -9`) 후 | 성공 응답한 건 보존 | 보존, 재기동 3.1초 |
 | 복제본으로 복원 | 링크 수 일치 | 1,054,602건 일치, 37초 |
 
-지연은 "요청의 95% 가 이 시간 안에 끝났다"는 값이다. (평균은 드물게 느린 요청을 가려서 쓰지 않았다) 초당 건수는 서버가 처리한 요청 수이다(TPS).
+지연은 "요청의 95% 가 이 시간 안에 끝났다"는 값입니다. (평균은 드물게 느린 요청을 가려서 쓰지 않았습니다) 초당 건수는 서버가 처리한 요청 수(TPS)입니다.
 
-설치할 때 알아 둘 점이다.
-- **공유 vCPU(`e2-micro` 등)는 CPU 크레딧을 다 쓰면 순간 성능의 약 1/8 로 제한된다.** 같은 생성 시험이 크레딧을 쓴 뒤에는 95% 의 요청이 1.3초에서 2초 이내에 끝났고, 처리량은 초당 35건에서 63건으로 떨어졌다. 지속적으로 높은 요청이 들어오면 공유 코어가 아닌 사양을 쓴다.
-- API 서버는 한 대만 실행한다. (로컬 SQLite 라서 같은 복제본 주소를 여러 서버가 함께 쓸 수 없다)
-- 권장 사양은 1 vCPU, 메모리 1GB 이상, 디스크는 링크 100만 건에 약 0.5GB 이다. 운영에서는 백업(복제) 저장소 설정을 권장한다.
-- 아직 확인하지 않은 것 : `arm64` 실행 파일의 실행, Apache 설정 예시, 웹 서버 캐시를 켠 경로의 부하, `e2-medium` 이상 사양의 지속 처리량.
+설치할 때 알아 둘 점입니다.
+
+- **공유 vCPU(`e2-micro` 등)는 CPU 크레딧을 다 쓰면 순간 성능의 약 1/8 로 제한됨.** 같은 생성 시험에서 크레딧 소진 후 95% 의 요청이 1.3초에서 2초 이내에 끝났고, 처리량은 초당 35건에서 63건으로 떨어짐. 지속적으로 높은 요청이 들어오면 공유 코어가 아닌 사양을 사용할 것
+- API 서버는 한 대만 실행함. (로컬 SQLite 라서 같은 복제본 주소를 여러 서버가 함께 사용할 수 없음)
+- 권장 사양은 1 vCPU, 메모리 1GB 이상, 디스크는 링크 100만 건에 약 0.5GB. 운영에서는 백업(복제) 저장소 설정을 권장함
+- 아직 확인하지 않은 것 : `arm64` 실행 파일의 실행, Apache 설정 예시, 웹 서버 캐시를 켠 경로의 부하, `e2-medium` 이상 사양의 지속 처리량
 
 ## 기여와 보안, 라이선스
 
-- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따른다.
-- 보안 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](SECURITY.md) 의 비공개 신고를 이용한다.
-- 라이선스 : [MIT](LICENSE). 배포판에는 제3자 라이선스 고지(`THIRD_PARTY_NOTICES.txt`)가 함께 들어 있다.
+- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md) 를 참고해 주세요. 이슈와 PR 은 한국어와 영어 모두 괜찮습니다. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따라 주세요.
+- 보안 : 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](SECURITY.md) 의 비공개 신고를 이용해 주세요.
+- 라이선스 : [MIT](LICENSE) 입니다. 배포판에는 제3자 라이선스 고지(`THIRD_PARTY_NOTICES.txt`)가 함께 들어 있습니다.
