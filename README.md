@@ -7,7 +7,7 @@
 
 # zzul
 
-**직접 설치해 운영하는 단축 URL 서버**
+**별도의 DB 서버 없이 운영하는 경량 단축 URL 서비스**
 
 [![CI](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml/badge.svg)](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/rcnd-labs/zzul)](https://github.com/rcnd-labs/zzul/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-긴 URL 을 짧은 주소로 줄여서 사용할 수 있게 한다. 일반 Linux 서버(VM) 한 대에 실행 파일로 설치하며, 별도의 DB 서버가 필요 없다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성하고, DB 는 SQLite 와 Litestream(백업·복구)을 쓴다.
+긴 URL 을 짧은 주소로 줄여 주는 단축 URL 서비스이다. Go 로 만들어진 실행파일을 서버(Linux)에 설치하여, 별도의 DB 서버와 연동하지 않고 운영한다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성되고, 내부적으로 정보를 로컬의 SQLite 에 저장하며, Litestream 을 이용하여 별도의 위치나 저장소에 백업하고, 복구할 수 있다. 웹 서버는 기존의 Apache, nginx 등과 같은 서버를 경유하여 서비스될 수 있다.
 
 ## 특징
 
@@ -241,6 +241,6 @@ make dist VERSION=0.5.1
 
 ## 기여와 보안, 라이선스
 
-- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다.
+- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따른다.
 - 보안 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](SECURITY.md) 의 비공개 신고를 이용한다.
 - 라이선스 : [MIT](LICENSE). 배포판에는 제3자 라이선스 고지(`THIRD_PARTY_NOTICES.txt`)가 함께 들어 있다.
