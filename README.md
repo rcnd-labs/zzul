@@ -7,7 +7,7 @@
 
 # zzul
 
-**직접 설치해 운영하는 단축 URL 서버**
+**별도의 DB 서버 없이 운영하는 경량 단축 URL 서비스**
 
 [![CI](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml/badge.svg)](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/rcnd-labs/zzul)](https://github.com/rcnd-labs/zzul/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -15,18 +15,20 @@
 
 </div>
 
-긴 URL 을 짧은 주소로 줄여서 사용할 수 있게 한다. 일반 Linux 서버(VM) 한 대에 실행 파일로 설치하며, 별도의 DB 서버가 필요 없다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성하고, DB 는 SQLite 와 Litestream(백업·복구)을 쓴다.
+## 프로젝트 개요
 
-## 특징
+긴 URL 을 짧은 주소로 줄여 주는 단축 URL 서비스이다. Go 로 만들어진 실행파일을 서버(Linux)에 설치하여, 별도의 DB 서버와 연동하지 않고 운영한다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성되고, 내부적으로 정보를 로컬의 SQLite 에 저장하며, Litestream 을 이용하여 별도의 위치나 저장소에 백업하고, 복구할 수 있다. 웹 서버는 기존의 Apache, nginx 등과 같은 서버를 경유하여 서비스될 수 있다.
+
+### 특징
 
 - **가볍게 운영** : SQLite 를 로컬 디스크에 두고, Cloud Storage, S3 호환 저장소나 다른 디스크에 복제하며 지정한 시점으로 되돌릴 수 있다.
 - **API 와 전달의 분리** : 링크의 생성·복원은 API 서버가, 사용자의 접속을 목적지로 보내는 일은 웹 서버가 맡는다. nginx 나 Apache 뒤에 둔다.
 - **임의 코드와 지정 코드** : 추측하기 어려운 임의 코드를 자동으로 만들거나, 읽기 쉬운 코드(별칭)를 직접 지정할 수 있다.
 - **관리자 화면** : 사이트와 업무 그룹 단위로 관리하며, API 키와 링크를 관리하고 클릭 집계와 시스템 상태를 확인한다.
 - **일괄 생성과 도메인 제한** : 링크를 1,000건까지 한 번에 만들고, 사이트가 허용한 도메인으로만 보낼 수 있다.
-- **유효 기간과 중지** : 업무 그룹마다 링크의 유효 기간(5분~1년)을 정하고, 만료되거나 중지한 링크는 안내 화면을 보여 준다.
+- **유효 기간과 중지** : 업무 그룹마다 링크의 유효 기간(5분에서 1년)을 정하고, 만료되거나 중지한 링크는 안내 화면을 보여 준다.
 
-## 구성
+## 아키텍처
 
 ```
 외부 시스템 ── 생성, 복원, 변경 ──────────────┐
@@ -41,108 +43,240 @@
 
 ## 설치
 
-Linux(x86_64, arm64)와 systemd 가 필요하고, 1 vCPU 와 메모리 1GB 이상을 권장한다.
+### 1. 준비
 
-1. [Releases](https://github.com/rcnd-labs/zzul/releases) 에서 `zzul_<버전>_linux_amd64.tar.gz`(또는 `arm64`)와 `SHA256SUMS` 를 받는다.
-2. 체크섬을 확인하고 압축을 푼다. (`sha256sum -c SHA256SUMS --ignore-missing`)
-3. 실행 파일, 설정 예시, systemd 서비스 파일을 배치한다.
-4. `zzul-tool init --configPath /etc/zzul` 로 관리자 비밀번호와 세션 키를 설정한다.
-5. 백업(복제) 저장소를 정하고 `zzul-api` 를 기동한 뒤, 관리자 화면에서 사이트, 업무 그룹, API 키를 등록한다.
+| 항목 | 내용 |
+|---|---|
+| 서버 | Linux(x86_64 또는 arm64), systemd |
+| 사양 | 1 vCPU, 메모리 1GB 이상. 디스크는 링크 100만 건에 약 0.5GB |
+| 도메인과 인증서 | 단축 URL 에 쓸 도메인(예: `s.example.com`)과 TLS 인증서 |
+| 프록시 | nginx 또는 Apache. 웹 서버 앞에서 TLS 와 도메인을 맡는다 |
+| 백업 저장소 | Cloud Storage, S3 호환 저장소, 다른 디스크 경로 중 하나 (권장) |
 
-프록시(nginx, Apache), 백업과 복구, 업그레이드와 롤백을 포함한 전체 절차는 [설치 안내](packaging/INSTALL.md)에 있다.
+Go 나 Node.js 는 필요하지 않다. 배포판에 실행 파일이 모두 들어 있다.
 
-## 로컬에서 먼저 써 보기
+### 2. 내려받기와 검증
 
-저장소를 clone 하면(Go 1.27 이상, 관리자 화면 빌드를 위한 Node.js 필요) 설치 없이 로컬에서 바로 띄워 볼 수 있다.
+[Releases](https://github.com/rcnd-labs/zzul/releases) 에서 서버의 CPU 에 맞는 압축 파일과 `SHA256SUMS` 를 받는다.
 
 ```sh
-make dev
+VERSION=0.5.1
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+BASE=https://github.com/rcnd-labs/zzul/releases/download/v$VERSION
+
+curl -LO $BASE/zzul_${VERSION}_linux_${ARCH}.tar.gz
+curl -LO $BASE/SHA256SUMS
+
+sha256sum -c SHA256SUMS --ignore-missing        # "OK" 가 나오면 정상
+tar xzf zzul_${VERSION}_linux_${ARCH}.tar.gz
+cd zzul_${VERSION}_linux_${ARCH}
+bin/zzul-api --version
 ```
 
-API 서버(8080)와 웹 서버(8090)가 함께 뜬다. 관리자 계정은 `admin` / `zzul-dev-password` 이고, 처음 실행할 때 사이트·업무 그룹·예시 링크(`http://localhost:8090/hello`)·웹 서버용 키를 만든다. `Ctrl+C` 로 둘 다 끈다.
+### 3. 설치
 
-- 데이터는 `.dev/` 에 남는다. 처음부터 다시 하려면 `make dev-reset`.
-- 포트 변경 : `make dev API_PORT=18080 WEB_PORT=18090` (사이트의 기준 주소가 첫 실행 때 정해지므로 `make dev-reset` 후 사용)
-- `127.0.0.1` 에서만 열리는 개발용 설정이다. 운영에 쓰지 않는다.
+실행 파일, 설정 파일, systemd 서비스 파일을 배치한다.
 
-## 성능과 설치 환경
+```sh
+sudo useradd --system --home-dir /var/lib/zzul --shell /usr/sbin/nologin zzul
 
-가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고 링크 100만 건(DB 약 0.4GB)으로 잰 결과이다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
+sudo install -d /opt/zzul/bin
+sudo install -m 0755 bin/zzul-api bin/zzul-web bin/zzul-tool /opt/zzul/bin/
 
-| 항목 | 목표 | 측정 |
+sudo install -d -m 0750 -o root -g zzul /etc/zzul
+sudo install -m 0640 -o root -g zzul packaging/config/api.yaml.example /etc/zzul/api.yaml
+sudo install -m 0640 -o root -g zzul packaging/config/web.yaml.example /etc/zzul/web.yaml
+
+sudo install -m 0644 packaging/systemd/zzul-api.service packaging/systemd/zzul-web.service /etc/systemd/system/
+```
+
+데이터(`/var/lib/zzul`)와 로그(`/var/log/zzul`) 디렉터리는 서비스가 처음 시작할 때 만들어진다.
+
+### 4. 관리자 계정 설정
+
+관리자 비밀번호와 세션 서명 키를 만든다. 비밀번호는 두 번 입력한다.
+
+```sh
+sudo /opt/zzul/bin/zzul-tool init --configPath /etc/zzul
+```
+
+입력한 비밀번호의 해시를 `/etc/zzul/api.yaml` 의 `admin` 계정에 넣고, 세션 서명 키를 `/etc/zzul/api.env` 에 만든다. 이미 값이 있으면 덮어쓰지 않는다.
+
+### 5. 백업(복제) 설정
+
+`/etc/zzul/api.yaml` 의 `replica.url` 에 백업 저장소를 지정한다. 설정하지 않으면 백업 없이 동작하며 시작할 때 경고를 남긴다.
+
+| 저장소 | 주소 | 인증 |
 |---|---|---|
-| 접속(복원) 지연, 지속 초당 100건 | 95% 의 요청이 20ms 이내 | 95% 의 요청이 5.7ms 이내 |
-| 접속 순간 초당 300건 60초 | 처리 | 초당 300건 처리, 95% 의 요청이 2.0ms 이내, 실패 0 |
-| 생성 지연, 초당 100건 | 95% 의 요청이 50ms 이내 | 95% 의 요청이 7.2ms 이내 |
-| 일괄 생성 1,000건 | 5초 이내 | 0.15~0.20초 |
-| 강제 종료(`kill -9`) 후 | 성공 응답한 건 보존 | 보존, 재기동 3.1초 |
-| 복제본으로 복원 | 링크 수 일치 | 1,054,602건 일치, 37초 |
-
-지연은 "요청의 95% 가 이 시간 안에 끝났다"는 값이다. (평균은 드물게 느린 요청을 가려서 쓰지 않았다) 초당 건수는 서버가 처리한 요청 수이다(TPS).
-
-설치할 때 알아 둘 점이다.
-- **공유 vCPU(`e2-micro` 등)는 CPU 크레딧을 다 쓰면 순간 성능의 약 1/8 로 제한된다.** 같은 생성 시험이 크레딧을 쓴 뒤에는 95% 의 요청이 1.3~2초 이내, 처리량은 초당 35~63건으로 떨어졌다. 지속적으로 높은 요청이 들어오면 공유 코어가 아닌 사양을 쓴다.
-- API 서버는 한 대만 실행한다. (로컬 SQLite 라서 같은 복제본 주소를 여러 서버가 함께 쓸 수 없다)
-- 권장 사양은 1 vCPU, 메모리 1GB 이상, 디스크는 링크 100만 건에 약 0.5GB 이다. 운영에서는 백업(복제) 저장소 설정을 권장한다.
-- 아직 확인하지 않은 것 : `arm64` 실행 파일의 실행, Apache 설정 예시, 웹 서버 캐시를 켠 경로의 부하, `e2-medium` 이상 사양의 지속 처리량.
-
-## 관리자 화면
-
-`make build` 는 화면(`frontend/`, Vue 3 + Vuetify)을 빌드해 `zzul-api` 에 담는다. Node.js 가 필요하다. 관리자 계정을 설정하고 API 서버를 띄운 뒤 `http://localhost:8080/admin/` 을 연다.
-
-- 세션 쿠키는 `Secure` 이다. `localhost` 가 아닌 주소에서는 HTTPS 프록시 뒤에서만 로그인할 수 있다.
-- 화면을 고칠 때는 API 서버를 8080 에 띄우고 `cd frontend && npm run dev` 를 실행해 `http://localhost:5173/admin/` 을 연다.
-
-## 관리 API 와 링크 API 사용 예
-
-관리 화면이 없는 동안 사이트·업무 그룹·API 키는 관리 API(`/admin/api`)로 등록한다. `jq` 가 필요하다.
-
-### 1. 관리자 계정
-
-```sh
-make build
-cp config/api.yaml config/api-local.yaml   # git 에 넣지 않는 파일
-```
-
-`config/api-local.yaml` 끝에 더한다.
+| Cloud Storage | `gs://<버킷>/zzul` | VM 의 서비스 계정에 버킷의 `Storage Object Admin` 을 준다 |
+| S3 호환 | `s3://<버킷>/zzul` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` 을 `/etc/zzul/api.env` 에 둔다 |
+| 다른 디스크 | `file:///mnt/backup/zzul` | `zzul` 사용자가 쓸 수 있는 경로 |
 
 ```yaml
-admin:
-  accounts:
-    - id: admin
-      password_hash: ""
+replica:
+  url: "gs://my-bucket/zzul"
 ```
 
-비밀번호 해시와 세션 서명 키(`config/api-local.env`)를 만든다. 비밀번호는 두 번 입력한다.
+Cloud Storage 는 권한을 먼저 준 뒤 기동한다. 권한이 없으면 서버는 동작하지만 복제가 되지 않고 로그에 `litestream:` 오류(403)가 쌓인다.
+
+## 서버 구동
+
+API 서버, 관리자 화면, 웹 서버 순서로 진행한다. 웹 서버가 쓰는 키를 관리자 화면에서 발급하기 때문이다.
+
+### API 서버 구동
 
 ```sh
-bin/zzul-tool init --configName api-local
-set -a; . config/api-local.env; set +a      # ZZUL_ADMIN_SESSION_KEY 를 환경에 올린다
-make run-api ARGS="--configName api-local"
+sudo systemctl daemon-reload
+sudo systemctl enable --now zzul-api
+
+curl http://127.0.0.1:8080/health/check        # {"status":"ok"}
+journalctl -u zzul-api -n 30                   # 로그 확인
 ```
 
-### 2. 등록 (다른 터미널)
+설정이 잘못되면 기동하지 않고 원인을 로그로 남긴다. API 서버는 한 대만 실행한다.
+
+### 관리자 화면
+
+관리자 화면은 API 서버가 `/admin/` 으로 제공한다. 로그인 쿠키가 `Secure` 라서 HTTPS 이거나 `localhost` 에서만 로그인할 수 있다. 서버에 직접 접속할 수 없으면 SSH 터널을 쓴다.
 
 ```sh
-B=http://127.0.0.1:8080
-curl -c .token -d '{"id":"admin","password":"<비밀번호>"}' $B/admin/api/login
-
-SITE=$(curl -s -b .token -d '{"site_name":"main","base_url":"https://s.example.com"}' $B/admin/api/sites | jq -r .site_id)
-curl -b .token -d '{"group_id":"notice","group_name":"공지","link_ttl":"72h"}' $B/admin/api/sites/$SITE/groups
-KEY=$(curl -s -b .token -d "{\"key_name\":\"dev\",\"permission_type\":\"write\",\"site_id\":\"$SITE\"}" $B/admin/api/keys | jq -r .api_key)
+ssh -L 8080:127.0.0.1:8080 <서버>              # 그리고 브라우저에서 http://localhost:8080/admin/ 을 연다
 ```
 
-API 키 원문은 발급 응답에서만 볼 수 있다.
+`zzul-tool init` 에서 정한 관리자 계정(`admin`)과 비밀번호로 로그인하고, 아래 순서로 등록한다.
 
-### 3. 링크 생성과 복원
+1. **사이트** : 이름과 기준 주소(`https://s.example.com`)를 등록한다. 기준 주소의 호스트가 단축 URL 의 도메인이다. 링크가 생긴 뒤에는 바꾸지 않는다.
+2. **업무 그룹** : `group_id`(API 요청에 쓰는 값), 이름, 링크 유효 기간(5분에서 1년)을 등록한다.
+3. **API 키** :
+   - 웹 서버용 `resolve` 키 : 단축 URL 의 목적지를 조회하는 권한
+   - 링크를 만드는 외부 시스템용 `write` 키 : 사이트(필요하면 업무 그룹) 단위
+
+API 키 원문은 발급 직후 한 번만 보인다. 안전한 곳에 보관한다. 화면에서는 링크 검색과 중지·재개, 클릭 집계, 시스템 상태(백업 복제 시각 포함)도 볼 수 있다.
+
+### 웹 서버 구동
+
+관리자 화면에서 받은 `resolve` 키를 설정하고 기동한다.
 
 ```sh
-curl -H "Authorization: Bearer $KEY" -d '{"group_id":"notice","target_url":"https://example.com/events/1"}' $B/v1/links
-curl -H "Authorization: Bearer $KEY" -d '{"group_id":"notice","target_url":"https://example.com/sale","code":"summer-sale"}' $B/v1/links
-curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.example.com/summer-sale" $B/v1/resolve
+sudo install -m 0600 /dev/null /etc/zzul/web.env
+echo "ZZUL_API_KEY=<resolve 키>" | sudo tee /etc/zzul/web.env >/dev/null
+sudo systemctl enable --now zzul-web
+
+curl -I http://127.0.0.1:8090/                 # 404(안내 화면)가 오면 정상이다
 ```
 
-### 관리 API 목록
+웹 서버의 주요 설정은 `/etc/zzul/web.yaml` 에 있다.
+
+| 설정 | 기본값 | 내용 |
+|---|---|---|
+| `api.url` | `http://127.0.0.1:8080` | API 서버 주소 |
+| `api.key` (`ZZUL_API_KEY`) | 필수 | `resolve` 키 |
+| `api.timeout` | `2s` | 넘으면 안내 화면(일시 오류)을 보여 준다 |
+| `trust_forwarded_host` | `false` | 프록시가 `Host` 를 바꾸는 구성에서 `true` |
+| `trusted_proxy_hops` | `1` | 앞에 있는 프록시 수. 프록시 없이 직접 받으면 `0` |
+| `rate_limit.not_found_per_minute` | `30` | IP 별. `0` 이면 제한하지 않음 |
+
+그다음 프록시(nginx 또는 Apache)가 단축 URL 의 도메인을 받아 웹 서버(`127.0.0.1:8090`)로 전달하게 한다. `packaging/nginx/zzul.conf`, `packaging/apache/zzul.conf` 를 고쳐 쓴다.
+
+- 도메인(`server_name`/`ServerName`)과 인증서 경로를 바꾼다.
+- **`Host` 를 유지한다.** 접속한 도메인으로 사이트를 판정한다.
+- 프록시를 한 대 거치면 `trusted_proxy_hops: 1`(기본)이다. 프록시 없이 직접 받으면 `0` 이다.
+
+```sh
+curl -I https://s.example.com/<코드>           # 302 Location: 목적지
+```
+
+### 백업과 복구
+
+복제를 설정하면 변경이 1초 간격으로 복제본에 반영된다. 디스크를 잃으면 같은 `replica.url` 로 새 서버에 설치하고 DB 파일 없이 기동하면 복제본에서 복원한다. 특정 시점으로 되돌리려면 서버를 멈추고 실행한다.
+
+```sh
+sudo systemctl stop zzul-api
+sudo -u zzul sh -c 'cd /var/lib/zzul && /opt/zzul/bin/zzul-tool restore --configPath /etc/zzul --configName api --at 2026-01-02T15:04:05+09:00'   # --at 을 빼면 최신
+sudo systemctl start zzul-api
+```
+
+업그레이드와 롤백, 문제 해결은 [설치 안내](packaging/INSTALL.md)를 참고한다.
+
+## 외부 시스템에서 API 요청하기
+
+zzul 은 외부 시스템(업무 시스템, 알림 발송 서버 등)이 API 로 단축 URL 을 만들어 쓰는 구조이다. 요청은 관리자 화면에서 발급한 `write` 키를 `Authorization: Bearer` 로 보낸다. 아래는 `curl` 예시이고, 어떤 언어의 HTTP 클라이언트로도 같은 요청을 보내면 된다.
+
+```sh
+API=http://127.0.0.1:8080          # API 서버 주소
+KEY=<write 키>
+```
+
+- API 서버는 기본적으로 `127.0.0.1:8080` 만 연다. 같은 서버의 시스템이 호출하면 그대로 쓰고, 다른 서버에서 호출하면 `/etc/zzul/api.yaml` 의 `server.listen` 을 사설 IP 로 바꾼다. 인터넷에 직접 열지 말고 방화벽이나 프록시(TLS)로 접근할 곳을 제한한다.
+- 요청과 응답은 JSON 이다. 오류는 `{"code": "...", "message": "..."}` 로 돌아온다.
+
+### 링크 만들기
+
+```sh
+# 임의 코드 : 추측하기 어려운 코드를 자동으로 만든다
+curl -s -H "Authorization: Bearer $KEY" \
+  -d '{"group_id":"notice","target_url":"https://example.com/events/1"}' $API/v1/links
+
+# 지정 코드(별칭) : 읽기 쉬운 코드를 직접 정한다
+curl -s -H "Authorization: Bearer $KEY" \
+  -d '{"group_id":"notice","target_url":"https://example.com/sale","code":"summer-sale"}' $API/v1/links
+```
+
+응답의 `short_url` 이 사용자에게 전달할 단축 URL 이다. `ttl`(예: `"72h"`)로 링크의 유효 기간을 정할 수 있고, 생략하면 업무 그룹의 유효 기간을 쓴다. 임의 코드는 업무 그룹의 유효 기간보다 길게 정할 수 없다.
+
+한 번에 최대 1,000건을 만들려면 일괄 생성을 쓴다.
+
+```sh
+curl -s -H "Authorization: Bearer $KEY" \
+  -d '{"group_id":"notice","items":[{"target_url":"https://example.com/a"},{"target_url":"https://example.com/b","code":"b-page"}]}' \
+  $API/v1/links/batch
+```
+
+### 단축 URL 의 목적지 확인
+
+```sh
+curl -s -H "Authorization: Bearer $KEY" -G \
+  --data-urlencode "short_url=https://s.example.com/summer-sale" $API/v1/resolve
+```
+
+만료, 중지, 없는 링크는 `LINK_EXPIRED`, `LINK_DISABLED`, `LINK_NOT_FOUND` 오류로 돌아온다.
+
+### 링크 조회와 관리
+
+```sh
+curl -s -H "Authorization: Bearer $KEY" "$API/v1/links?q=summer" | jq .            # 검색
+ID=$(curl -s -H "Authorization: Bearer $KEY" "$API/v1/links?q=summer-sale" | jq -r '.items[0].link_id')
+
+curl -s -H "Authorization: Bearer $KEY" $API/v1/links/$ID | jq .                  # 상세와 변경 이력
+curl -H "Authorization: Bearer $KEY" -X PUT -d '{"target_url":"https://example.com/sale2"}' $API/v1/links/$ID/target   # 목적지 변경(별칭만)
+curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/disable            # 중지
+curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable             # 재개
+```
+
+중지하거나 목적지를 바꾸면 웹 서버의 캐시(`cache.ttl`, 기본 30초)가 끝날 때까지 이전 값이 남을 수 있다.
+
+## API 목록
+
+### 링크 API
+
+외부 시스템이 쓰는 API 이다. `write` 키로 호출하며, `resolve` 키는 `resolve` 와 `clicks` 만 호출할 수 있다.
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| POST | `/v1/links` | 링크 생성. 본문 `group_id`, `target_url`, `code`(선택), `ttl`(선택) |
+| POST | `/v1/links/batch` | 링크 일괄 생성(최대 1,000건). 본문 `group_id`, `items` |
+| GET | `/v1/links` | 링크 목록과 검색. 쿼리 `site_id`, `group_id`, `status_type`, `q`, `limit`, `cursor` |
+| GET | `/v1/links/{linkId}` | 링크 상세와 변경 이력 |
+| PUT | `/v1/links/{linkId}/target` | 목적지 변경(별칭 링크만). 본문 `target_url` |
+| POST | `/v1/links/{linkId}/disable` | 링크 중지 |
+| POST | `/v1/links/{linkId}/enable` | 링크 재개 |
+| GET | `/v1/resolve` | 단축 URL 의 목적지 조회. 쿼리 `short_url` |
+| POST | `/v1/clicks` | 클릭 수 보고(웹 서버가 사용). 본문 `items` |
+| GET | `/health/check` | 상태 확인(인증 없음) |
+
+### 관리 API
+
+관리자 화면이 쓰는 API 이다. `/admin/api/login` 으로 로그인한 세션 쿠키로 호출한다. 링크 관련 경로는 `/admin/api/links` 아래에 링크 API 와 같은 형태로 있고, 링크를 만들 때는 본문에 `site_id` 를 더한다.
 
 | 메서드 | 경로 (`/admin/api` 아래) | 본문 |
 |---|---|---|
@@ -154,93 +288,29 @@ curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.ex
 | GET, POST | `/keys` | `key_name`, `permission_type`, `site_id`, `group_id` |
 | DELETE | `/keys/{keyId}` | — (폐기) |
 
-## 링크 관리 예
+## 성능과 설치 환경
 
-위 예시의 `$KEY`, `$B` 를 이어서 쓴다.
+가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고 링크 100만 건(DB 약 0.4GB)으로 측정한 결과이다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
 
-```sh
-curl -s -H "Authorization: Bearer $KEY" "$B/v1/links?q=summer" | jq .
-ID=$(curl -s -H "Authorization: Bearer $KEY" "$B/v1/links?q=summer-sale" | jq -r '.items[0].link_id')
-curl -H "Authorization: Bearer $KEY" -X PUT -d '{"target_url":"https://example.com/sale2"}' $B/v1/links/$ID/target
-curl -H "Authorization: Bearer $KEY" -X POST $B/v1/links/$ID/disable
-curl -H "Authorization: Bearer $KEY" -G --data-urlencode "short_url=https://s.example.com/summer-sale" $B/v1/resolve   # LINK_DISABLED
-curl -H "Authorization: Bearer $KEY" -X POST $B/v1/links/$ID/enable
-curl -s -H "Authorization: Bearer $KEY" $B/v1/links/$ID | jq .history
-```
-
-관리 API 는 같은 경로를 `/admin/api/links` 아래에서 세션 쿠키로 쓴다. 링크를 만들 때는 본문에 `site_id` 를 더한다.
-
-## 웹 서버(전달) 실행
-
-API 서버를 띄운 상태에서 `resolve` 키를 환경변수로 주고 실행한다.
-
-```sh
-ZZUL_API_KEY=<resolve 키> make run-web        # config/web.yaml, 127.0.0.1:8090
-```
-
-브라우저로 직접 열어 보려면 사이트의 `base_url` 을 `http://localhost:8090` 으로 등록하고 `http://localhost:8090/<코드>` 를 연다.
-
-| 설정 | 기본값 | 내용 |
+| 항목 | 목표 | 측정 |
 |---|---|---|
-| `api.url` | `http://127.0.0.1:8080` | API 서버 주소 |
-| `api.key` (`ZZUL_API_KEY`) | 필수 | `resolve` 키 |
-| `api.timeout` | `2s` | 넘으면 W04 |
-| `trust_forwarded_host` | `false` | 프록시가 `Host` 를 바꾸는 구성에서 `true` |
-| `trusted_proxy_hops` | `1` | 앞에 있는 프록시 수. 프록시 없이 직접 받으면 `0` |
-| `rate_limit.not_found_per_minute` | `30` | IP 별. `0` 이면 제한하지 않음 |
+| 접속(복원) 지연, 지속 초당 100건 | 95% 의 요청이 20ms 이내 | 95% 의 요청이 5.7ms 이내 |
+| 접속 순간 초당 300건 60초 | 처리 | 초당 300건 처리, 95% 의 요청이 2.0ms 이내, 실패 0 |
+| 생성 지연, 초당 100건 | 95% 의 요청이 50ms 이내 | 95% 의 요청이 7.2ms 이내 |
+| 일괄 생성 1,000건 | 5초 이내 | 0.15초에서 0.20초 |
+| 강제 종료(`kill -9`) 후 | 성공 응답한 건 보존 | 보존, 재기동 3.1초 |
+| 복제본으로 복원 | 링크 수 일치 | 1,054,602건 일치, 37초 |
 
-프록시와 서비스 등록 예시는 `packaging/` 에 있다.
+지연은 "요청의 95% 가 이 시간 안에 끝났다"는 값이다. (평균은 드물게 느린 요청을 가려서 쓰지 않았다) 초당 건수는 서버가 처리한 요청 수이다(TPS).
 
-## 백업과 복구
-
-`replica.url` 을 설정하면 백그라운드로 복제한다. DB 파일이 없으면 기동할 때 복원하며, 복제본이 있는데 복원에 실패하면 기동하지 않는다.
-저장소 인증은 각 저장소의 표준 방식(환경변수, VM 의 서비스 계정)을 쓴다. 같은 복제본 주소를 두 서버가 함께 쓰지 않는다.
-
-특정 시점으로 되돌리기 : 서버를 멈추고 실행한다. 기존 DB 파일은 `.before-restore-<시각>` 을 붙여 남긴다.
-
-```sh
-bin/zzul-tool restore --configName api --at 2026-01-02T15:04:05+09:00   # --at 을 빼면 최신
-```
-
-## 개발
-
-`rcnd-common` 은 `go.mod` 에 `require` 로 둔다. 저장소만 clone 해서 바로 빌드할 수 있다. (Go 1.27 이상, Node.js 는 웹 화면 빌드에 필요)
-
-```sh
-git clone https://github.com/rcnd-labs/zzul.git && cd zzul
-make build
-```
-
-- **rcnd 내부 개발** : rcnd 루트의 워크스페이스(`go.work`)에서 `rcnd-common` 을 로컬 디렉터리로 해석한다. `go.work` 가 있으면 `go.mod` 의 버전보다 우선한다. 이 방식으로 만든 빌드는 태그되지 않은 `rcnd-common` 을 쓸 수 있으므로 배포판은 `GOWORK=off` 로 만든다(`make dist`).
-- **`go.mod` 를 고칠 때** : `GOWORK=off go mod tidy` 로 실행한다. (워크스페이스가 켜져 있으면 의존이 어긋난다)
-- **`rcnd-common` 을 올릴 때** : 새 태그를 만든 뒤 `GOWORK=off go get github.com/rcnd-labs/rcnd-common@<태그>` 로 버전을 올린다.
-
-```sh
-make check     # 빌드, vet, gofmt, 테스트(의존 규칙 포함)
-make run-api   # config/api.yaml
-make run-web   # config/web.yaml
-curl http://127.0.0.1:8080/health/check
-```
-
-## 성능 측정
-
-```sh
-bin/zzul-load seed --db ./data/load.db --count 1000000 --out load.txt   # 빈 DB, 서버를 멈춘 상태
-bin/zzul-load run --url http://127.0.0.1:8080 --in load.txt --op resolve --rate 300 --duration 60s
-```
-
-`load.txt` 에는 시험용 API 키가 들어 있다.
-
-## 배포판 만들기
-
-```sh
-make dist VERSION=0.5.1
-```
-
-`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만든다. 커밋하지 않은 변경이 있으면 실패한다. `go.work` 없이 `go.mod` 의 `rcnd-common` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-common` 버전이 나온다. 설치 방법은 [설치 안내](packaging/INSTALL.md)(압축 파일 안에도 들어 있다) 이다. 라이선스는 MIT(`LICENSE`)이며 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담는다.
+설치할 때 알아 둘 점이다.
+- **공유 vCPU(`e2-micro` 등)는 CPU 크레딧을 다 쓰면 순간 성능의 약 1/8 로 제한된다.** 같은 생성 시험이 크레딧을 쓴 뒤에는 95% 의 요청이 1.3초에서 2초 이내에 끝났고, 처리량은 초당 35건에서 63건으로 떨어졌다. 지속적으로 높은 요청이 들어오면 공유 코어가 아닌 사양을 쓴다.
+- API 서버는 한 대만 실행한다. (로컬 SQLite 라서 같은 복제본 주소를 여러 서버가 함께 쓸 수 없다)
+- 권장 사양은 1 vCPU, 메모리 1GB 이상, 디스크는 링크 100만 건에 약 0.5GB 이다. 운영에서는 백업(복제) 저장소 설정을 권장한다.
+- 아직 확인하지 않은 것 : `arm64` 실행 파일의 실행, Apache 설정 예시, 웹 서버 캐시를 켠 경로의 부하, `e2-medium` 이상 사양의 지속 처리량.
 
 ## 기여와 보안, 라이선스
 
-- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다.
+- 기여 : [CONTRIBUTING.md](CONTRIBUTING.md). 이슈와 PR 은 한국어와 영어 모두 괜찮다. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따른다.
 - 보안 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](SECURITY.md) 의 비공개 신고를 이용한다.
 - 라이선스 : [MIT](LICENSE). 배포판에는 제3자 라이선스 고지(`THIRD_PARTY_NOTICES.txt`)가 함께 들어 있다.
