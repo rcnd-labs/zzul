@@ -7,7 +7,7 @@
 
 # zzul
 
-**직접 설치해 운영하는 단축 URL 서버**
+**별도의 DB 서버 없이 운영하는 경량 단축 URL 서비스**
 
 [![CI](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml/badge.svg)](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/rcnd-labs/zzul)](https://github.com/rcnd-labs/zzul/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-긴 URL 을 짧은 주소로 줄여서 사용할 수 있게 한다. 일반 Linux 서버(VM) 한 대에 실행 파일로 설치하며, 별도의 DB 서버가 필요 없다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성하고, DB 는 SQLite 와 Litestream(백업·복구)을 쓴다.
+긴 URL 을 짧은 주소로 줄여 주는 서비스이다. Go 로 만든 실행 파일을 일반 Linux 서버(VM) 한 대에 설치해, 별도의 DB 서버 없이 운영한다. API 서버(`zzul-api`)와 웹 서버(`zzul-web`)로 구성하고, 데이터는 로컬 SQLite 에 저장하며 Litestream 으로 백업·복구한다.
 
 ## 특징
 
