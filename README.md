@@ -11,7 +11,7 @@
 
 [![CI](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml/badge.svg)](https://github.com/rcnd-labs/zzul/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/rcnd-labs/zzul)](https://github.com/rcnd-labs/zzul/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[안내 페이지](https://rcnd-labs.github.io/zzul/) · [다운로드](https://github.com/rcnd-labs/zzul/releases) · [설치 안내](packaging/INSTALL.md) · [성능과 설치 환경](#성능과-설치-환경)
+[안내 페이지](https://rcnd-labs.github.io/zzul/) · [다운로드](https://github.com/rcnd-labs/zzul/releases) · [설치 안내](packaging/INSTALL.md) · [성능 및 제약사항](#성능-및-제약사항)
 
 </div>
 
@@ -48,12 +48,12 @@
 | 항목 | 내용 |
 |---|---|
 | 서버 | Linux(x86_64 또는 arm64), systemd |
-| 사양 | 1 vCPU, 메모리 1GB 이상. 디스크는 링크 100만 건에 약 0.5GB |
+| 최소 사양 | 1 vCPU, 메모리 1GB (GCP `e2-micro` 급). 디스크는 링크 100만 건에 약 0.5GB |
 | 도메인과 인증서 | 단축 URL 에 사용할 도메인(예: `s.example.com`)과 TLS 인증서 |
 | 프록시 | nginx 또는 Apache. 웹 서버 앞에서 TLS 와 도메인을 담당 |
 | 백업 저장소 | Cloud Storage, S3 호환 저장소, 다른 디스크 경로 중 하나 (권장) |
 
-Go 나 Node.js 는 필요하지 않습니다. 배포판에 실행 파일이 모두 들어 있습니다.
+Go 나 Node.js 는 필요하지 않습니다. 배포판에 실행 파일이 모두 들어 있습니다. 최소 사양에서 측정한 성능과 사용상의 제약은 [성능 및 제약사항](#성능-및-제약사항)을 참고하세요.
 
 ### 2. 내려받기와 검증
 
@@ -288,9 +288,11 @@ curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable           
 | GET, POST | `/keys` | `key_name`, `permission_type`, `site_id`, `group_id` |
 | DELETE | `/keys/{keyId}` | — (폐기) |
 
-## 성능과 설치 환경
+## 성능 및 제약사항
 
-가장 작은 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고, 링크 100만 건(DB 약 0.4GB)으로 측정한 결과입니다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
+### 성능
+
+최소 사양인 GCP `e2-micro`(공유 vCPU 2개, 메모리 1GB)에 배포판을 설치하고, 링크 100만 건(DB 약 0.4GB)으로 측정한 결과입니다. (2026-12-09, `v0.5.0` 으로 측정. 부하는 `e2-medium` 에서 내부 IP 로 전송)
 
 | 항목 | 목표 | 측정 |
 |---|---|---|
@@ -301,14 +303,18 @@ curl -H "Authorization: Bearer $KEY" -X POST $API/v1/links/$ID/enable           
 | 강제 종료(`kill -9`) 후 | 성공 응답한 건 보존 | 보존, 재기동 3.1초 |
 | 복제본으로 복원 | 링크 수 일치 | 1,054,602건 일치, 37초 |
 
-지연은 "요청의 95% 가 이 시간 안에 끝났다"는 값입니다. (평균은 드물게 느린 요청을 가려서 쓰지 않았습니다) 초당 건수는 서버가 처리한 요청 수(TPS)입니다.
+표에 쓰인 용어는 다음과 같습니다.
 
-설치할 때 알아 둘 점입니다.
+- **지연** : 요청을 보낸 뒤 응답이 끝날 때까지 걸린 시간. "95% 의 요청이 20ms 이내"는 요청 100건 중 95건이 20ms 안에 응답했다는 뜻. 평균은 일부 느린 요청이 묻힐 수 있어 사용하지 않음
+- **초당 건수(TPS)** : 서버가 1초 동안 처리한 요청 수. 시험 조건의 "초당 100건"은 그 속도로 요청을 보냈다는 뜻이고, 측정 결과의 "초당 300건 처리"는 서버가 실제로 처리한 수
 
-- **공유 vCPU(`e2-micro` 등)는 CPU 크레딧을 다 쓰면 순간 성능의 약 1/8 로 제한됨.** 같은 생성 시험에서 크레딧 소진 후 95% 의 요청이 1.3초에서 2초 이내에 끝났고, 처리량은 초당 35건에서 63건으로 떨어짐. 지속적으로 높은 요청이 들어오면 공유 코어가 아닌 사양을 사용할 것
-- API 서버는 한 대만 실행함. (로컬 SQLite 라서 같은 복제본 주소를 여러 서버가 함께 사용할 수 없음)
-- 권장 사양은 1 vCPU, 메모리 1GB 이상, 디스크는 링크 100만 건에 약 0.5GB. 운영에서는 백업(복제) 저장소 설정을 권장함
-- 아직 확인하지 않은 것 : `arm64` 실행 파일의 실행, Apache 설정 예시, 웹 서버 캐시를 켠 경로의 부하, `e2-medium` 이상 사양의 지속 처리량
+### 제약사항
+
+- **공유 vCPU 의 성능 저하** : `e2-micro` 같은 공유 vCPU 는 CPU 크레딧을 다 쓰면 순간 성능의 약 1/8 로 제한됨. 같은 생성 시험에서 크레딧 소진 후 95% 의 요청이 1.3초에서 2초 이내에 끝났고, 처리량은 초당 35건에서 63건으로 떨어짐. 지속적으로 높은 요청이 들어오면 공유 코어가 아닌 사양을 사용
+- **API 서버 1대 운영** : 로컬 SQLite 를 사용하므로 같은 복제본 주소를 여러 서버가 함께 사용할 수 없음. API 서버는 한 대만 실행하고, 웹 서버는 다른 서버에 따로 배치 가능
+- **디스크 용량** : 링크 100만 건에 약 0.5GB 필요. 데이터는 영구 디스크에 배치
+- **백업(복제) 저장소** : 설정은 선택이지만 운영에서는 권장함. 설정하지 않으면 서버 디스크가 유일한 사본
+- **검증하지 않은 항목** : `arm64` 실행 파일의 실행, Apache 설정 예시, 웹 서버 캐시를 켠 경로의 부하, `e2-medium` 이상 사양의 지속 처리량
 
 ## 기여와 보안, 라이선스
 
