@@ -11,17 +11,58 @@ zzul 에 관심을 가져 주셔서 감사합니다. 버그 신고, 문서 수�
 
 ## 개발 환경
 
-필요한 것은 Go 1.27 이상과 Node.js(관리자 화면 빌드)입니다. 저장소만 clone 하면 `go.work` 없이 빌드됩니다.
+필요한 것은 Go 1.27 이상과 Node.js(관리자 화면 빌드)입니다. `rcnd-common` 은 `go.mod` 에 `require` 로 있으므로 저장소만 clone 하면 `go.work` 없이 빌드됩니다.
 
 ```sh
 git clone https://github.com/rcnd-labs/zzul.git && cd zzul
-make dev        # API(8080)와 웹(8090)을 로컬에 함께 띄운다. 관리자 admin / zzul-dev-password
-make check      # 빌드, vet, gofmt, 테스트, 화면 타입 검사와 테스트
+make build      # 관리자 화면(frontend/, Vue 3 + Vuetify)을 빌드해 zzul-api 에 담고 bin/ 에 만든다
+make check      # 빌드, vet, gofmt, 테스트(의존 규칙 포함), 화면 타입 검사와 테스트
 make fix-check  # go fix 로 고칠 부분이 있으면 실패한다
 ```
 
 - `go.mod` 를 고칠 때는 `GOWORK=off go mod tidy` 와 `GOWORK=off go get ...` 으로 실행해 주세요. (워크스페이스 설정이 있으면 의존이 어긋납니다)
-- 자세한 개발 방법은 [README](README.md) 의 "개발" 절을 보세요.
+- **rcnd 내부 개발** : rcnd 루트의 워크스페이스(`go.work`)에서 `rcnd-common` 을 로컬 디렉터리로 해석합니다. `go.work` 가 있으면 `go.mod` 의 버전보다 우선하므로, 배포판은 `GOWORK=off` 로 만듭니다(`make dist`).
+- **`rcnd-common` 을 올릴 때** : 새 태그를 만든 뒤 `GOWORK=off go get github.com/rcnd-labs/rcnd-common@<태그>` 로 버전을 올립니다.
+
+### 로컬에서 실행해 보기
+
+설치 없이 로컬에서 바로 띄워 볼 수 있습니다.
+
+```sh
+make dev
+```
+
+API 서버(8080)와 웹 서버(8090)가 함께 뜹니다. 관리자 계정은 `admin` / `zzul-dev-password` 이고, 처음 실행할 때 사이트, 업무 그룹, 예시 링크(`http://localhost:8090/hello`), 웹 서버용 키를 만듭니다. `Ctrl+C` 로 둘 다 끕니다.
+
+- 데이터는 `.dev/` 에 남습니다. 처음부터 다시 하려면 `make dev-reset` 을 실행합니다.
+- 포트 변경 : `make dev API_PORT=18080 WEB_PORT=18090` (사이트의 기준 주소가 첫 실행 때 정해지므로 `make dev-reset` 후 사용)
+- `127.0.0.1` 에서만 열리는 개발용 설정입니다. 운영에 쓰지 않습니다.
+- 관리자 화면은 `http://localhost:8080/admin/` 입니다. 화면을 고칠 때는 API 서버를 8080 에 띄운 상태에서 `cd frontend && npm run dev` 를 실행하고 `http://localhost:5173/admin/` 을 엽니다.
+
+### 서버를 직접 실행하기
+
+```sh
+make run-api   # config/api.yaml
+make run-web   # config/web.yaml (ZZUL_API_KEY 로 resolve 키를 준다)
+curl http://127.0.0.1:8080/health/check
+```
+
+### 성능 측정
+
+```sh
+bin/zzul-load seed --db ./data/load.db --count 1000000 --out load.txt   # 빈 DB, 서버를 멈춘 상태
+bin/zzul-load run --url http://127.0.0.1:8080 --in load.txt --op resolve --rate 300 --duration 60s
+```
+
+`load.txt` 에는 시험용 API 키가 들어 있으므로 커밋하지 않습니다.
+
+### 배포판 만들기
+
+```sh
+make dist VERSION=0.5.1
+```
+
+`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만듭니다. 커밋하지 않은 변경이 있으면 실패합니다. `go.work` 없이 `go.mod` 의 `rcnd-common` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-common` 버전이 나옵니다. 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담습니다.
 
 ## 변경 절차
 
