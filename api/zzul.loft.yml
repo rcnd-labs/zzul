@@ -1,0 +1,1590 @@
+loft: "1"
+kind: openapi30
+openapi: 3.0.3
+info:
+  title: zzul API
+  description: |
+    별도의 DB 서버 없이 운영하는 경량 단축 URL 서비스 zzul 의 HTTP 인터페이스이다.
+    API 서버(`zzul-api`)와 웹 서버(`zzul-web`)가 각각 포트를 열며, 외부 시스템이 부르는 API 는 API 서버의 `/v1` 이다.
+
+    - **링크 API(`/v1`)** : 외부 시스템이 단축 URL 을 만들고 관리한다. `Authorization: Bearer <API 키>` 로 호출한다. 링크를 만들고 관리하려면 `write` 키, 목적지 조회와 클릭 보고에는 `resolve` 키가 필요하다.
+    - **관리 API(`/admin/api`)** : 관리자 화면이 쓴다. 로그인 세션 쿠키(`zzul_session`)가 필요하다. 변경 요청은 Origin 이 이 서버가 아니면 거부한다.
+    - **전달(`/{code}`)** : 웹 서버가 방문자를 목적지로 보낸다(302). 이 서버만 방문자에게 공개한다.
+    - 오류는 `{code, message, request_id}` 본문으로 응답한다. 모든 응답에 `X-Request-ID` 헤더가 있다.
+    - 시각은 UTC(RFC 3339)이다. 유효 기간은 Go duration 문자열(`30m`, `72h`)로 보낸다.
+    - 키의 범위 밖에 있는 링크는 `LINK_NOT_FOUND` 로 응답한다.
+  version: 0.5.1
+  license:
+    name: MIT
+    url: https://github.com/rcnd-labs/zzul/blob/main/LICENSE
+servers:
+  - url: http://127.0.0.1:8080
+    description: API 서버 (기본 설정. 다른 서버에서 부르려면 server.listen 을 바꾼다)
+tags:
+  - name: links
+    description: 링크 API. 단축 URL 생성과 관리 (write 키)
+  - name: resolve
+    description: 웹 서버가 쓰는 목적지 조회와 클릭 보고 (resolve 키)
+  - name: web
+    description: 웹 서버. 방문자를 목적지로 전달
+  - name: auth
+    description: 관리자 로그인
+  - name: admin-links
+    description: 관리 API 의 링크 (관리자 세션). 링크 API 와 같은 형태이며 모든 사이트를 다룬다
+  - name: sites
+    description: 사이트 관리 (관리자 세션)
+  - name: groups
+    description: 업무 그룹 관리 (관리자 세션)
+  - name: keys
+    description: API 키 관리 (관리자 세션)
+  - name: ops
+    description: 운영 상태
+paths:
+  /health/check:
+    get:
+      tags:
+        - ops
+      summary: 상태 확인
+      description: |
+        API 서버와 웹 서버가 모두 제공한다. 서버가 요청을 받을 수 있으면 200 이다.
+        API 서버는 DB 에 접근할 수 없으면 503 이다. 내부 정보는 응답에 담지 않는다.
+      operationId: checkHealth
+      responses:
+        "200":
+          description: 정상
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        "503":
+          description: 쓸 수 없는 상태
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /v1/links:
+    get:
+      tags:
+        - links
+      summary: 링크 목록
+      description: 키의 범위(사이트, 업무 그룹) 안의 링크를 최신 생성 순으로 돌려준다.
+      operationId: listLinks
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/GroupIdQuery'
+        - $ref: '#/components/parameters/StatusQuery'
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        "200":
+          description: 링크 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkList'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - links
+      summary: 링크 생성
+      description: |
+        `code` 를 생략하면 임의 코드(`random`)로, 지정하면 지정 코드(`alias`)로 만든다.
+        임의 코드의 유효 기간은 업무 그룹의 기본값이며, `ttl` 로 줄일 수 있다(최소 유효 기간 이상).
+        지정 코드는 `ttl` 을 생략하면 만료되지 않는다.
+        목적지는 사이트의 허용 도메인 안이어야 하고 단축 URL 사이트를 가리킬 수 없다.
+      operationId: createLink
+      security:
+        - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkRequest'
+            examples:
+              random:
+                summary: 임의 코드
+                value:
+                  group_id: promo
+                  target_url: https://example.com/events/spring?utm_source=mail
+              alias:
+                summary: 지정 코드
+                value:
+                  group_id: promo
+                  target_url: https://example.com/events/spring
+                  code: spring
+                  ttl: 720h
+      responses:
+        "201":
+          description: 만든 링크
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503":
+          $ref: '#/components/responses/Unavailable'
+  /v1/links/batch:
+    post:
+      tags:
+        - links
+      summary: 링크 일괄 생성
+      description: |
+        한 업무 그룹에 최대 1,000건을 한 번에 만든다. 결과는 요청과 같은 순서이다.
+        항목의 검증 실패는 그 항목의 `error` 로 알리고 나머지는 만든다(응답은 200).
+        저장에 실패하면 아무것도 만들지 않고 오류로 응답한다.
+      operationId: createLinks
+      security:
+        - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        "200":
+          description: 항목별 결과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503":
+          $ref: '#/components/responses/Unavailable'
+  /v1/links/{linkId}:
+    get:
+      tags:
+        - links
+      summary: 링크 조회
+      description: 링크와 변경 이력(최신 순)을 돌려준다.
+      operationId: getLink
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      responses:
+        "200":
+          description: 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+  /v1/links/{linkId}/target:
+    put:
+      tags:
+        - links
+      summary: 목적지 변경
+      description: 지정 코드(`alias`)의 목적지만 바꿀 수 있다. 임의 코드는 `TARGET_IMMUTABLE` 이다. 같은 값이면 이력을 남기지 않는다.
+      operationId: updateLinkTarget
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTargetRequest'
+      responses:
+        "200":
+          description: 바꾼 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /v1/links/{linkId}/disable:
+    post:
+      tags:
+        - links
+      summary: 전달 중지
+      description: 링크의 전달을 중지한다. 이미 중지한 링크는 아무것도 바꾸지 않는다.
+      operationId: disableLink
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      responses:
+        "200":
+          description: 바꾼 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /v1/links/{linkId}/enable:
+    post:
+      tags:
+        - links
+      summary: 전달 재개
+      description: 중지한 링크의 전달을 다시 시작한다. 이미 사용 중인 링크는 아무것도 바꾸지 않는다.
+      operationId: enableLink
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      responses:
+        "200":
+          description: 바꾼 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /v1/resolve:
+    get:
+      tags:
+        - resolve
+      summary: 목적지 조회
+      description: |
+        단축 URL 의 목적지를 돌려준다. 웹 서버가 방문자를 보낼 때 쓴다. DB 를 쓰지 않고 메모리에서 응답한다.
+        중지했거나 사이트, 업무 그룹이 중지된 링크는 `LINK_DISABLED`(410), 만료된 링크는 `LINK_EXPIRED`(410)이다.
+        `X-Zzul-Web-Id` 헤더로 웹 서버의 이름을 보내면 관리자 화면의 상태에 웹 서버별로 표시된다.
+      operationId: resolveLink
+      security:
+        - apiKey: []
+      parameters:
+        - name: short_url
+          in: query
+          required: true
+          description: 단축 URL 전체 (예. `https://zz.example.com/AbC1234`)
+          schema:
+            type: string
+        - name: X-Zzul-Web-Id
+          in: header
+          required: false
+          description: 호출한 웹 서버의 이름
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 목적지
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveResponse'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "410":
+          $ref: '#/components/responses/Gone'
+  /v1/clicks:
+    post:
+      tags:
+        - resolve
+      summary: 클릭 보고
+      description: |
+        웹 서버가 모은 클릭 수를 보고한다. 알 수 없는 단축 URL 은 버린다. 최대 1,000건이다.
+        클릭 수는 주기적으로 모아 저장하므로 링크 응답에 바로 반영되지 않을 수 있다.
+      operationId: reportClicks
+      security:
+        - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClicksRequest'
+      responses:
+        "204":
+          description: 받음
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "503":
+          $ref: '#/components/responses/Unavailable'
+  /{code}:
+    servers:
+      - url: http://127.0.0.1:8090
+        description: 웹 서버 (기본 설정. 방문자에게 공개하는 서버)
+    get:
+      tags:
+        - web
+      summary: 목적지로 전달
+      description: |
+        접속한 도메인과 코드로 링크를 찾아 목적지로 보낸다(302). 응답은 캐시하지 않아 중지와 변경이 바로 반영된다.
+        코드 형식이 아닌 경로(`/`, `favicon.ico` 등)는 404 안내 화면이다.
+        없는 코드를 반복해서 찾는 IP 는 429 안내 화면으로 제한한다.
+        오류는 JSON 이 아니라 안내 화면(HTML)으로 응답한다. HEAD 도 같은 응답이며 클릭으로 세지 않는다.
+      operationId: forwardLink
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: 단축 코드 (2자에서 128자, 영문 대소문자, 숫자, `-`, `_`)
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 128
+            pattern: '^[A-Za-z0-9_-]+$'
+      responses:
+        "302":
+          description: 목적지로 이동
+          headers:
+            Location:
+              description: 목적지 주소
+              schema:
+                type: string
+            Cache-Control:
+              description: no-store
+              schema:
+                type: string
+        "404":
+          description: 주소를 찾을 수 없음 (안내 화면)
+          content:
+            text/html:
+              schema:
+                type: string
+        "410":
+          description: 사용 기간이 끝났거나 사용이 중지된 주소 (안내 화면)
+          content:
+            text/html:
+              schema:
+                type: string
+        "429":
+          description: 없는 주소를 너무 많이 찾음 (안내 화면)
+          content:
+            text/html:
+              schema:
+                type: string
+        "503":
+          description: 지금은 연결할 수 없음 (안내 화면). API 서버에 닿지 못했거나 키가 거부됨
+          content:
+            text/html:
+              schema:
+                type: string
+  /admin/api/login:
+    post:
+      tags:
+        - auth
+      summary: 로그인
+      description: 성공하면 세션 쿠키(`zzul_session`)를 설정한다. 쿠키는 `Secure`, `HttpOnly`, `SameSite=Strict`, 경로 `/admin` 이다.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        "204":
+          description: 로그인함. `Set-Cookie` 로 세션이 설정됨
+          headers:
+            Set-Cookie:
+              description: zzul_session
+              schema:
+                type: string
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /admin/api/logout:
+    post:
+      tags:
+        - auth
+      summary: 로그아웃
+      description: 세션 쿠키를 지운다.
+      operationId: logout
+      responses:
+        "204":
+          description: 로그아웃함
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /admin/api/status:
+    get:
+      tags:
+        - ops
+      summary: 서버 상태
+      description: 버전, 최근 1시간의 요청 수와 오류 수, 목적지 조회 지연, DB 크기, 복제 상태, 웹 서버별 요청을 돌려준다.
+      operationId: getStatus
+      security:
+        - session: []
+      responses:
+        "200":
+          description: 서버 상태
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusReport'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+  /admin/api/links:
+    get:
+      tags:
+        - admin-links
+      summary: 링크 목록 (관리자)
+      description: 모든 사이트의 링크를 최신 생성 순으로 돌려준다. `site_id` 로 좁힐 수 있다.
+      operationId: adminListLinks
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/SiteIdQuery'
+        - $ref: '#/components/parameters/GroupIdQuery'
+        - $ref: '#/components/parameters/StatusQuery'
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        "200":
+          description: 링크 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkList'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - admin-links
+      summary: 링크 생성 (관리자)
+      description: 링크 API 의 생성과 같고, 관리자는 `site_id` 로 사이트를 고른다.
+      operationId: adminCreateLink
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateLinkRequest'
+      responses:
+        "201":
+          description: 만든 링크
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/links/{linkId}:
+    get:
+      tags:
+        - admin-links
+      summary: 링크 조회 (관리자)
+      operationId: adminGetLink
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      responses:
+        "200":
+          description: 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+  /admin/api/links/{linkId}/target:
+    put:
+      tags:
+        - admin-links
+      summary: 목적지 변경 (관리자)
+      description: 지정 코드(`alias`)의 목적지만 바꿀 수 있다.
+      operationId: adminUpdateLinkTarget
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTargetRequest'
+      responses:
+        "200":
+          description: 바꾼 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/links/{linkId}/disable:
+    post:
+      tags:
+        - admin-links
+      summary: 전달 중지 (관리자)
+      operationId: adminDisableLink
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      responses:
+        "200":
+          description: 바꾼 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/links/{linkId}/enable:
+    post:
+      tags:
+        - admin-links
+      summary: 전달 재개 (관리자)
+      operationId: adminEnableLink
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/LinkId'
+      responses:
+        "200":
+          description: 바꾼 링크와 이력
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/sites:
+    get:
+      tags:
+        - sites
+      summary: 사이트 목록
+      operationId: listSites
+      security:
+        - session: []
+      responses:
+        "200":
+          description: 사이트 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteList'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - sites
+      summary: 사이트 등록
+      description: |
+        단축 URL 의 도메인(`base_url`)과 허용할 목적지 도메인을 등록한다.
+        `base_url` 은 `http(s)://호스트` 형태이며 경로, 질의, 조각을 가질 수 없다.
+        `allowed_domains` 가 비어 있으면 모든 목적지를 허용하고, 값이 있으면 그 도메인과 하위 도메인만 허용한다.
+      operationId: createSite
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSiteRequest'
+      responses:
+        "201":
+          description: 만든 사이트
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/sites/{siteId}:
+    patch:
+      tags:
+        - sites
+      summary: 사이트 변경
+      description: 보낸 항목만 바꾼다. 사이트를 중지하면 그 사이트의 링크는 전달되지 않는다.
+      operationId: updateSite
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSiteRequest'
+      responses:
+        "200":
+          description: 바꾼 사이트
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/sites/{siteId}/groups:
+    get:
+      tags:
+        - groups
+      summary: 업무 그룹 목록
+      description: '`counts=true` 이면 그룹별 링크 수를 센다. 모든 링크를 훑으므로 필요할 때만 쓴다.'
+      operationId: listGroups
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - name: counts
+          in: query
+          required: false
+          description: 그룹별 링크 수(`link_count`)를 담는다
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: 업무 그룹 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupList'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - groups
+      summary: 업무 그룹 등록
+      description: 업무 그룹은 링크의 기본 유효 기간(`link_ttl`)을 정한다.
+      operationId: createGroup
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupRequest'
+      responses:
+        "201":
+          description: 만든 업무 그룹
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /admin/api/sites/{siteId}/groups/{groupId}:
+    patch:
+      tags:
+        - groups
+      summary: 업무 그룹 변경
+      description: 보낸 항목만 바꾼다.
+      operationId: updateGroup
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - $ref: '#/components/parameters/GroupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupRequest'
+      responses:
+        "200":
+          description: 바꾼 업무 그룹
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+  /admin/api/keys:
+    get:
+      tags:
+        - keys
+      summary: API 키 목록
+      description: 폐기한 키도 포함한다. 키 값은 담지 않는다.
+      operationId: listKeys
+      security:
+        - session: []
+      responses:
+        "200":
+          description: API 키 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyList'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - keys
+      summary: API 키 발급
+      description: |
+        `write` 키는 링크를 만들고 관리하며 `site_id` 가 필요하다(`group_id` 로 업무 그룹을 더 좁힐 수 있다).
+        `resolve` 키는 목적지 조회와 클릭 보고만 하며 업무 그룹으로 좁힐 수 없다.
+        키 값(`api_key`)은 이 응답에서만 볼 수 있다. 서버에는 해시만 저장한다.
+      operationId: createKey
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateKeyRequest'
+      responses:
+        "201":
+          description: 발급한 키 (키 값 포함)
+          headers:
+            Cache-Control:
+              description: no-store
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedKey'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+  /admin/api/keys/{keyId}:
+    delete:
+      tags:
+        - keys
+      summary: API 키 폐기
+      description: 폐기한 키는 다시 쓸 수 없다. 이력을 위해 목록에는 남는다.
+      operationId: revokeKey
+      security:
+        - session: []
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          description: 키 ID
+          schema:
+            type: string
+      responses:
+        "204":
+          description: 폐기함
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: |
+        관리자 화면에서 발급한 API 키이다. `write` 키는 링크 생성과 관리, `resolve` 키는 목적지 조회와 클릭 보고를 한다.
+        권한이 맞지 않으면 `PERMISSION_DENIED`, 키가 없거나 폐기됐으면 `API_KEY_INVALID` 이다.
+    session:
+      type: apiKey
+      in: cookie
+      name: zzul_session
+      description: 로그인(`/admin/api/login`)이 설정하는 관리자 세션 쿠키
+  parameters:
+    LinkId:
+      name: linkId
+      in: path
+      required: true
+      description: 링크 ID
+      schema:
+        type: string
+    SiteId:
+      name: siteId
+      in: path
+      required: true
+      description: 사이트 ID
+      schema:
+        type: string
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      description: 업무 그룹 ID
+      schema:
+        type: string
+    SiteIdQuery:
+      name: site_id
+      in: query
+      required: false
+      description: 사이트로 좁힌다
+      schema:
+        type: string
+    GroupIdQuery:
+      name: group_id
+      in: query
+      required: false
+      description: 업무 그룹으로 좁힌다
+      schema:
+        type: string
+    StatusQuery:
+      name: status_type
+      in: query
+      required: false
+      description: 상태로 좁힌다
+      schema:
+        $ref: '#/components/schemas/LinkStatus'
+    SearchQuery:
+      name: q
+      in: query
+      required: false
+      description: 검색어. 코드가 이 값으로 시작하거나 목적지에 이 값이 들어 있는 링크
+      schema:
+        type: string
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      description: 이전 응답의 `next_cursor`. 이 링크 다음부터 돌려준다
+      schema:
+        type: string
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      description: 한 번에 받을 개수. 기본 50, 최대 200
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+  responses:
+    BadRequest:
+      description: 요청 형식이나 값이 잘못됨 (BAD_REQUEST, INVALID_CODE, INVALID_TARGET_URL, TTL_OUT_OF_RANGE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    Unauthorized:
+      description: 키나 세션이 없거나 올바르지 않음 (API_KEY_INVALID, LOGIN_REQUIRED, LOGIN_FAILED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    Forbidden:
+      description: 권한이 없음 (PERMISSION_DENIED, TARGET_DOMAIN_NOT_ALLOWED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    NotFound:
+      description: 대상을 찾을 수 없음. 키의 범위 밖의 링크도 같다 (LINK_NOT_FOUND, NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    Conflict:
+      description: 지금 상태에서 할 수 없음 (CODE_ALREADY_USED, ALREADY_EXISTS, GROUP_DISABLED, TARGET_IMMUTABLE, LINK_PURGED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    Gone:
+      description: 사용 기간이 끝났거나 중지됨 (LINK_EXPIRED, LINK_DISABLED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    Unavailable:
+      description: 저장소를 쓸 수 없음 (STORE_UNAVAILABLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - request_id
+      properties:
+        code:
+          type: string
+          description: |
+            오류 코드. 상태 코드와의 대응은 다음과 같다.
+            400 BAD_REQUEST, INVALID_CODE, INVALID_TARGET_URL, TTL_OUT_OF_RANGE.
+            401 API_KEY_INVALID, LOGIN_REQUIRED, LOGIN_FAILED.
+            403 PERMISSION_DENIED, TARGET_DOMAIN_NOT_ALLOWED.
+            404 LINK_NOT_FOUND, NOT_FOUND.
+            409 CODE_ALREADY_USED, ALREADY_EXISTS, GROUP_DISABLED, TARGET_IMMUTABLE, LINK_PURGED.
+            410 LINK_EXPIRED, LINK_DISABLED.
+            429 RATE_LIMITED. 503 STORE_UNAVAILABLE. 500 INTERNAL_ERROR.
+          enum:
+            - BAD_REQUEST
+            - INVALID_CODE
+            - INVALID_TARGET_URL
+            - TTL_OUT_OF_RANGE
+            - API_KEY_INVALID
+            - LOGIN_REQUIRED
+            - LOGIN_FAILED
+            - PERMISSION_DENIED
+            - TARGET_DOMAIN_NOT_ALLOWED
+            - LINK_NOT_FOUND
+            - NOT_FOUND
+            - CODE_ALREADY_USED
+            - ALREADY_EXISTS
+            - GROUP_DISABLED
+            - TARGET_IMMUTABLE
+            - LINK_PURGED
+            - LINK_EXPIRED
+            - LINK_DISABLED
+            - RATE_LIMITED
+            - STORE_UNAVAILABLE
+            - INTERNAL_ERROR
+        message:
+          type: string
+        request_id:
+          type: string
+          description: 요청 ID. `X-Request-ID` 헤더와 같다. 서버 로그를 찾을 때 쓴다
+    LinkStatus:
+      type: string
+      description: 링크의 상태. `expired` 는 만료 시각이 지난 링크이며 요청할 때 계산한다
+      enum:
+        - active
+        - disabled
+        - expired
+    Link:
+      type: object
+      required:
+        - link_id
+        - site_id
+        - group_id
+        - code
+        - short_url
+        - code_type
+        - status_type
+        - target_url
+        - created_at
+        - updated_at
+        - clicks
+      properties:
+        link_id:
+          type: string
+          description: 링크 ID
+        site_id:
+          type: string
+        group_id:
+          type: string
+        code:
+          type: string
+          description: 단축 코드
+        short_url:
+          type: string
+          description: 단축 URL 전체 (사이트의 `base_url` + `/` + 코드)
+        code_type:
+          type: string
+          description: '`random` 은 서버가 만든 임의 코드, `alias` 는 지정 코드'
+          enum:
+            - random
+            - alias
+        status_type:
+          $ref: '#/components/schemas/LinkStatus'
+        target_url:
+          type: string
+          description: 목적지. 정리한 링크는 비어 있다
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 만료 시각. 만료되지 않는 링크는 null
+        clicks:
+          type: integer
+          format: int64
+          description: 누적 클릭 수
+        last_clicked_at:
+          type: string
+          format: date-time
+          nullable: true
+        purged_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 만료나 중지 후 보관 기간이 지나 목적지와 이력을 지운 시각
+    HistoryEntry:
+      type: object
+      required:
+        - action_type
+        - old_value
+        - new_value
+        - actor
+        - changed_at
+      properties:
+        action_type:
+          type: string
+          enum:
+            - target
+            - disable
+            - enable
+        old_value:
+          type: string
+        new_value:
+          type: string
+        actor:
+          type: string
+          description: '변경한 주체. API 키는 `key:<키 ID>`, 관리자는 `admin:<계정>`'
+        changed_at:
+          type: string
+          format: date-time
+    LinkDetail:
+      description: 링크와 변경 이력(최신 순)
+      allOf:
+        - $ref: '#/components/schemas/Link'
+        - type: object
+          required:
+            - history
+          properties:
+            history:
+              type: array
+              items:
+                $ref: '#/components/schemas/HistoryEntry'
+    LinkList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+        next_cursor:
+          type: string
+          nullable: true
+          description: 더 있으면 다음 요청의 `cursor` 로 쓸 값. 마지막이면 null
+    CreateLinkRequest:
+      type: object
+      required:
+        - group_id
+        - target_url
+      properties:
+        group_id:
+          type: string
+          description: 링크를 만들 업무 그룹. 키가 그룹에 묶여 있으면 그 그룹이어야 한다
+        target_url:
+          type: string
+          maxLength: 2048
+          description: 목적지. 사용자 정보가 없는 절대 http(s) 주소
+        code:
+          type: string
+          minLength: 2
+          maxLength: 128
+          pattern: '^[A-Za-z0-9_-]+$'
+          description: 지정 코드. 생략하면 임의 코드. 예약어(admin, api, health, help, login 등)는 쓸 수 없다
+        ttl:
+          type: string
+          description: 유효 기간(Go duration. 예 `30m`, `72h`). 생략하면 임의 코드는 업무 그룹의 기본값, 지정 코드는 만료 없음
+          example: 72h
+    AdminCreateLinkRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateLinkRequest'
+        - type: object
+          required:
+            - site_id
+          properties:
+            site_id:
+              type: string
+              description: 링크를 만들 사이트
+    BatchRequest:
+      type: object
+      required:
+        - group_id
+        - items
+      properties:
+        group_id:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: object
+            required:
+              - target_url
+            properties:
+              target_url:
+                type: string
+                maxLength: 2048
+              code:
+                type: string
+                description: 지정 코드. 생략하면 임의 코드
+              ttl:
+                type: string
+                description: 유효 기간(Go duration)
+    ItemError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: 오류 코드. ErrorBody 의 코드와 같다
+        message:
+          type: string
+    BatchResult:
+      type: object
+      description: '`link` 와 `error` 중 하나만 있다'
+      properties:
+        link:
+          $ref: '#/components/schemas/Link'
+        error:
+          $ref: '#/components/schemas/ItemError'
+    BatchResponse:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          description: 요청의 `items` 와 같은 순서
+          items:
+            $ref: '#/components/schemas/BatchResult'
+    UpdateTargetRequest:
+      type: object
+      required:
+        - target_url
+      properties:
+        target_url:
+          type: string
+          maxLength: 2048
+    ResolveResponse:
+      type: object
+      required:
+        - target_url
+      properties:
+        target_url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+    ClicksRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            required:
+              - short_url
+              - clicks
+              - last_clicked_at
+            properties:
+              short_url:
+                type: string
+                description: 단축 URL 전체
+              clicks:
+                type: integer
+                format: int64
+                description: 보고 이후 늘어난 클릭 수
+              last_clicked_at:
+                type: string
+                format: date-time
+    LoginRequest:
+      type: object
+      required:
+        - id
+        - password
+      properties:
+        id:
+          type: string
+          description: 관리자 계정
+        password:
+          type: string
+          format: password
+    Site:
+      type: object
+      required:
+        - site_id
+        - site_name
+        - base_url
+        - allowed_domains
+        - status_type
+        - created_at
+      properties:
+        site_id:
+          type: string
+        site_name:
+          type: string
+        base_url:
+          type: string
+          description: 단축 URL 의 기준 주소 (`http(s)://호스트`)
+        allowed_domains:
+          type: array
+          description: 목적지로 허용하는 도메인과 그 하위 도메인. 비어 있으면 모두 허용
+          items:
+            type: string
+        status_type:
+          type: string
+          enum:
+            - active
+            - disabled
+        created_at:
+          type: string
+          format: date-time
+    SiteList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Site'
+    CreateSiteRequest:
+      type: object
+      required:
+        - site_name
+        - base_url
+      properties:
+        site_name:
+          type: string
+          maxLength: 100
+        base_url:
+          type: string
+          example: https://zz.example.com
+        allowed_domains:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+    UpdateSiteRequest:
+      type: object
+      properties:
+        site_name:
+          type: string
+          maxLength: 100
+        base_url:
+          type: string
+        allowed_domains:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        status_type:
+          type: string
+          enum:
+            - active
+            - disabled
+    Group:
+      type: object
+      required:
+        - site_id
+        - group_id
+        - group_name
+        - link_ttl
+        - status_type
+        - created_at
+      properties:
+        site_id:
+          type: string
+        group_id:
+          type: string
+        group_name:
+          type: string
+        link_ttl:
+          type: string
+          description: 링크의 기본 유효 기간 (Go duration 표기. 예 `720h0m0s`)
+        status_type:
+          type: string
+          enum:
+            - active
+            - disabled
+        created_at:
+          type: string
+          format: date-time
+        link_count:
+          type: integer
+          description: 링크 수. 목록 요청에 `counts=true` 일 때만 있다
+    GroupList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+    CreateGroupRequest:
+      type: object
+      required:
+        - group_id
+        - group_name
+        - link_ttl
+      properties:
+        group_id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,64}$'
+          description: 업무 그룹 ID. 사이트 안에서 유일하다
+        group_name:
+          type: string
+          maxLength: 100
+        link_ttl:
+          type: string
+          description: 링크의 기본 유효 기간 (Go duration. 최소 유효 기간 이상 8,760시간 이하)
+          example: 720h
+    UpdateGroupRequest:
+      type: object
+      properties:
+        group_name:
+          type: string
+          maxLength: 100
+        link_ttl:
+          type: string
+          description: 링크의 기본 유효 기간 (Go duration)
+        status_type:
+          type: string
+          enum:
+            - active
+            - disabled
+    Key:
+      type: object
+      required:
+        - key_id
+        - key_name
+        - permission_type
+        - created_at
+      properties:
+        key_id:
+          type: string
+        key_name:
+          type: string
+        permission_type:
+          type: string
+          enum:
+            - write
+            - resolve
+        site_id:
+          type: string
+          description: 키가 묶인 사이트. 비어 있으면 모든 사이트(`resolve` 키만)
+        group_id:
+          type: string
+          description: 키가 묶인 업무 그룹. 비어 있으면 사이트 전체
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+    IssuedKey:
+      description: 발급한 키. 키 값(`api_key`)은 이 응답에서만 볼 수 있다
+      allOf:
+        - $ref: '#/components/schemas/Key'
+        - type: object
+          required:
+            - api_key
+          properties:
+            api_key:
+              type: string
+    KeyList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Key'
+    CreateKeyRequest:
+      type: object
+      required:
+        - key_name
+        - permission_type
+      properties:
+        key_name:
+          type: string
+          maxLength: 100
+        permission_type:
+          type: string
+          enum:
+            - write
+            - resolve
+        site_id:
+          type: string
+          description: '`write` 키는 필수'
+        group_id:
+          type: string
+          description: '`write` 키만 쓸 수 있다. 업무 그룹으로 범위를 좁힌다'
+    StatusReport:
+      type: object
+      required:
+        - version
+        - started_at
+        - requests_1h
+        - errors_1h
+        - db_size_bytes
+        - replica
+        - web_servers
+      properties:
+        version:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        requests_1h:
+          type: integer
+          description: 최근 1시간의 외부 API(`/v1`) 요청 수
+        errors_1h:
+          type: integer
+          description: 최근 1시간의 서버 오류(5xx) 수
+        resolve_p95_ms:
+          type: number
+          nullable: true
+          description: 목적지 조회의 95% 지연(밀리초). 요청이 없으면 null
+        db_size_bytes:
+          type: integer
+          format: int64
+        replica:
+          type: object
+          required:
+            - enabled
+            - lagging
+          properties:
+            enabled:
+              type: boolean
+            last_sync_at:
+              type: string
+              format: date-time
+              nullable: true
+            lagging:
+              type: boolean
+              description: 복제가 설정한 시간보다 오래 밀림
+        web_servers:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - last_request_at
+              - requests_1h
+            properties:
+              id:
+                type: string
+                description: '`X-Zzul-Web-Id` 로 보낸 웹 서버 이름'
+              last_request_at:
+                type: string
+                format: date-time
+              requests_1h:
+                type: integer
+  examples: {}
