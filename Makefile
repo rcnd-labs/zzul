@@ -1,4 +1,7 @@
-.PHONY: dev dev-reset web web-check help build run-api run-web test vet fmt fmt-check check fix-check dist clean
+# 상위 폴더의 go.work 를 쓰지 않는다. rcnd-common 은 go.mod 의 require 로만 참조한다.
+export GOWORK := off
+
+.PHONY: no-replace dev dev-reset web web-check help build run-api run-web test vet fmt fmt-check check fix-check dist clean
 
 help:
 	@echo "targets: dev dev-reset web build run-api run-web test vet fmt check fix-check dist clean"
@@ -42,7 +45,11 @@ fmt:
 fmt-check:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt 필요:"; echo "$$out"; exit 1; fi
 
-check: build vet fmt-check test web-check
+# go.mod 에 replace 가 있으면 실패한다. (rcnd-common 을 함께 고칠 때의 replace 는 go.local.mod 에 둔다)
+no-replace:
+	@! grep -nE '^[[:space:]]*replace[[:space:]]' go.mod || { echo "go.mod 에 replace 가 있다. go.local.mod 로 옮긴다"; exit 1; }
+
+check: no-replace build vet fmt-check test web-check
 
 # go fix 로 고칠 부분이 있는지 확인만 한다.
 fix-check:
