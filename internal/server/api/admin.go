@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/rcnd-labs/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-go/logs"
 
 	"github.com/rcnd-labs/zzul/internal/base/model"
 	"github.com/rcnd-labs/zzul/internal/service/admin"

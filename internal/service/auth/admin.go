@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-go/clocks"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/rcnd-labs/zzul/internal/base/model"

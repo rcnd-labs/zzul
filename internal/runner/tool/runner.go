@@ -10,7 +10,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rcnd-labs/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-go/apps"
 	"golang.org/x/term"
 
 	"github.com/rcnd-labs/zzul/internal/service/auth"

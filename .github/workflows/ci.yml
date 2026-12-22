@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # 외부 사용자와 같은 조건으로 go.mod 의 rcnd-common 태그만 쓴다.
+      # 외부 사용자와 같은 조건으로 go.mod 의 rcnd-go 태그만 쓴다.
       GOWORK: "off"
     steps:
       # 액션은 커밋 해시로 고정한다. (주석은 해당 태그)

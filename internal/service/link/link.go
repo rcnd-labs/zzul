@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/oklog/ulid/v2"
-	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-go/clocks"
 
 	"github.com/rcnd-labs/zzul/internal/base/code"
 	"github.com/rcnd-labs/zzul/internal/base/model"

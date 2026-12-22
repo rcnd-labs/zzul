@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/oklog/ulid/v2"
-	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-go/clocks"
 
 	"github.com/rcnd-labs/zzul/internal/base/model"
 	"github.com/rcnd-labs/zzul/internal/repository"

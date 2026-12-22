@@ -17,8 +17,8 @@ import (
 	_ "github.com/benbjohnson/litestream/file" // 복제본 종류의 등록
 	_ "github.com/benbjohnson/litestream/gs"
 	_ "github.com/benbjohnson/litestream/s3"
-	"github.com/rcnd-labs/rcnd-common/clocks"
-	"github.com/rcnd-labs/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-go/clocks"
+	"github.com/rcnd-labs/rcnd-go/logs"
 
 	"github.com/rcnd-labs/zzul/internal/base/model"
 	"github.com/rcnd-labs/zzul/internal/repository/replica"
@@ -204,7 +204,7 @@ func (r *Replicator) Close(ctx context.Context) error {
 	return nil
 }
 
-// logger 는 Litestream 의 경고와 오류를 rcnd-common 의 logs 로 보낸다.
+// logger 는 Litestream 의 경고와 오류를 rcnd-go 의 logs 로 보낸다.
 func logger() *slog.Logger { return slog.New(forward{}) }
 
 type forward struct{ attrs []slog.Attr }

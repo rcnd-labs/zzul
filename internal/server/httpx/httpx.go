@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/rcnd-labs/rcnd-common/clocks"
-	"github.com/rcnd-labs/rcnd-common/ctxs"
-	"github.com/rcnd-labs/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-go/clocks"
+	"github.com/rcnd-labs/rcnd-go/ctxs"
+	"github.com/rcnd-labs/rcnd-go/logs"
 )
 
 const readHeaderTimeout = 5 * time.Second
@@ -21,7 +21,7 @@ const readHeaderTimeout = 5 * time.Second
 // New 는 공통 미들웨어와 /health/check 를 가진 Echo 를 만든다. health 가 nil 이면 항상 정상이다.
 func New(clk clocks.Clock, health func(context.Context) error) *echo.Echo {
 	e := echo.New()
-	e.Logger = slog.New(slog.DiscardHandler) // 로그는 rcnd-common 의 logs 로 남긴다
+	e.Logger = slog.New(slog.DiscardHandler) // 로그는 rcnd-go 의 logs 로 남긴다
 	e.Pre(observe(clk))
 	e.GET("/health/check", func(c *echo.Context) error {
 		if health != nil {
