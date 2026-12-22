@@ -5,9 +5,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/rcnd-labs/rcnd-common/apps"
-	"github.com/rcnd-labs/rcnd-common/clocks"
-	"github.com/rcnd-labs/rcnd-common/logs"
+	"github.com/rcnd-labs/rcnd-go/apps"
+	"github.com/rcnd-labs/rcnd-go/clocks"
+	"github.com/rcnd-labs/rcnd-go/logs"
 
 	"github.com/rcnd-labs/zzul/internal/base/config"
 	"github.com/rcnd-labs/zzul/internal/exts/zzulapi/httpclient"

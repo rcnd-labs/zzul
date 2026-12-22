@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/rcnd-labs/rcnd-common/clocks"
+	"github.com/rcnd-labs/rcnd-go/clocks"
 )
 
 func TestScreen(t *testing.T) {

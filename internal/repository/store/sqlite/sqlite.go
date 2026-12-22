@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rcnd-labs/rcnd-common/dbs"
+	"github.com/rcnd-labs/rcnd-go/dbs"
 	_ "modernc.org/sqlite" // SQLite 드라이버 (cgo 없음)
 
 	"github.com/rcnd-labs/zzul/internal/base/model"

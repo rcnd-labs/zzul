@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/rcnd-labs/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-go/apps"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/rcnd-labs/zzul/internal/base/code"

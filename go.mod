@@ -6,7 +6,7 @@ require (
 	github.com/benbjohnson/litestream v0.5.20
 	github.com/labstack/echo/v5 v5.4.7
 	github.com/oklog/ulid/v2 v2.1.2
-	github.com/rcnd-labs/rcnd-common v0.9.0
+	github.com/rcnd-labs/rcnd-go v0.10.0
 	golang.org/x/crypto v0.61.0
 	golang.org/x/term v0.49.0
 	modernc.org/sqlite v1.64.0

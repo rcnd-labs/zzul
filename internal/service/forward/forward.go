@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rcnd-labs/rcnd-common/clocks"
-	"github.com/rcnd-labs/rcnd-common/dss"
+	"github.com/rcnd-labs/rcnd-go/clocks"
+	"github.com/rcnd-labs/rcnd-go/dss"
 
 	"github.com/rcnd-labs/zzul/internal/base/code"
 	"github.com/rcnd-labs/zzul/internal/base/model"

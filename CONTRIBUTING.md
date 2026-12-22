@@ -11,7 +11,7 @@ zzul 에 관심을 가져 주셔서 감사합니다. 버그 신고, 문서 수�
 
 ## 개발 환경
 
-필요한 것은 Go 1.27 이상과 Node.js(관리자 화면 빌드)입니다. `rcnd-common` 은 `go.mod` 에 `require`(태그된 버전)로 있으므로 저장소만 clone 하면 바로 빌드됩니다. `Makefile` 이 `GOWORK=off` 로 상위 폴더의 `go.work` 를 무시하므로, rcnd 루트에서 작업해도 같은 결과가 나옵니다.
+필요한 것은 Go 1.27 이상과 Node.js(관리자 화면 빌드)입니다. `rcnd-go` 은 `go.mod` 에 `require`(태그된 버전)로 있으므로 저장소만 clone 하면 바로 빌드됩니다. `Makefile` 이 `GOWORK=off` 로 상위 폴더의 `go.work` 를 무시하므로, rcnd 루트에서 작업해도 같은 결과가 나옵니다.
 
 ```sh
 git clone https://github.com/rcnd-labs/zzul.git && cd zzul
@@ -22,8 +22,8 @@ make fix-check  # go fix 로 고칠 부분이 있으면 실패한다
 
 - `go.mod` 를 직접 고치는 명령(`go get`, `go mod tidy`)은 `GOWORK=off` 를 붙여 실행해 주세요. (`make` 대상은 이미 `GOWORK=off` 로 실행합니다)
 - `go.mod` 에는 `replace` 를 두지 않습니다. `make check` 의 `no-replace` 검사가 `replace` 줄이 있으면 실패시킵니다.
-- **`rcnd-common` 을 함께 고칠 때** : 커밋하지 않는 `go.local.mod` 에 `replace` 를 두고 `go build -modfile=go.local.mod ./...` 로 빌드합니다. `go.local.mod` 와 `go.local.sum` 은 `.gitignore` 에 있습니다.
-- **`rcnd-common` 을 올릴 때** : 새 태그를 만든 뒤 `GOWORK=off go get github.com/rcnd-labs/rcnd-common@<태그>` 로 버전을 올립니다.
+- **`rcnd-go` 을 함께 고칠 때** : 커밋하지 않는 `go.local.mod` 에 `replace` 를 두고 `go build -modfile=go.local.mod ./...` 로 빌드합니다. `go.local.mod` 와 `go.local.sum` 은 `.gitignore` 에 있습니다.
+- **`rcnd-go` 을 올릴 때** : 새 태그를 만든 뒤 `GOWORK=off go get github.com/rcnd-labs/rcnd-go@<태그>` 로 버전을 올립니다.
 
 ### 로컬에서 실행해 보기
 
@@ -63,7 +63,7 @@ bin/zzul-load run --url http://127.0.0.1:8080 --in load.txt --op resolve --rate 
 make dist VERSION=0.5.1
 ```
 
-`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만듭니다. 커밋하지 않은 변경이 있으면 실패합니다. `go.work` 없이 `go.mod` 의 `rcnd-common` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-common` 버전이 나옵니다. 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담습니다.
+`dist/` 에 `zzul_<버전>_linux_amd64.tar.gz`, `zzul_<버전>_linux_arm64.tar.gz`, `SHA256SUMS` 를 만듭니다. 커밋하지 않은 변경이 있으면 실패합니다. `go.work` 없이 `go.mod` 의 `rcnd-go` 태그로만 빌드하고, 실행 파일의 `--version` 에 버전, zzul 커밋, `rcnd-go` 버전이 나옵니다. 제3자 라이선스는 `THIRD_PARTY_NOTICES.txt` 로 함께 담습니다.
 
 ## 변경 절차
 

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rcnd-labs/rcnd-common/dbs"
+	"github.com/rcnd-labs/rcnd-go/dbs"
 
 	"github.com/rcnd-labs/zzul/internal/base/model"
 	"github.com/rcnd-labs/zzul/internal/repository/store"

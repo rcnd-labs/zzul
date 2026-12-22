@@ -2,7 +2,7 @@
 # 배포판 만들기 : VERSION=0.5.0 scripts/dist.sh   (보통 `make dist VERSION=0.5.0`)
 # linux/amd64, linux/arm64 의 압축 파일과 SHA256SUMS 를 dist/ 에 만든다.
 # 커밋하지 않은 변경이 있으면 실패한다. (배포판의 버전이 커밋과 일치하게 함)
-# 워크스페이스(go.work)를 쓰지 않고 go.mod 의 태그된 rcnd-common 으로만 빌드한다. (로컬의 태그되지 않은 변경이 섞이지 않게 함)
+# 워크스페이스(go.work)를 쓰지 않고 go.mod 의 태그된 rcnd-go 으로만 빌드한다. (로컬의 태그되지 않은 변경이 섞이지 않게 함)
 set -euo pipefail
 export GOWORK=off
 cd "$(dirname "$0")/.."
@@ -15,8 +15,8 @@ if [ -n "$(git status --porcelain)" ]; then
   git status --short >&2
   exit 1
 fi
-common=$(go list -m -f '{{.Version}}' github.com/rcnd-labs/rcnd-common)
-build="$(git rev-parse --short=12 HEAD)+common.$common"
+rcndgo=$(go list -m -f '{{.Version}}' github.com/rcnd-labs/rcnd-go)
+build="$(git rev-parse --short=12 HEAD)+rcnd-go.$rcndgo"
 
 rm -rf dist
 mkdir -p dist

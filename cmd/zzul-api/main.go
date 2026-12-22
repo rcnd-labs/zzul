@@ -6,7 +6,7 @@ import (
 	"os"
 	_ "time/tzdata" // 시간대 데이터를 실행 파일에 포함한다 (설치한 서버의 tzdata 에 기대지 않음)
 
-	"github.com/rcnd-labs/rcnd-common/apps"
+	"github.com/rcnd-labs/rcnd-go/apps"
 
 	"github.com/rcnd-labs/zzul/internal/runner/api"
 )

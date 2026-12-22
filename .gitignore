@@ -5,7 +5,7 @@ coverage.*
 go.work
 go.work.sum
 
-# rcnd-common 을 함께 고칠 때만 쓰는 replace 설정 (커밋하지 않는다)
+# rcnd-go 을 함께 고칠 때만 쓰는 replace 설정 (커밋하지 않는다)
 go.local.mod
 go.local.sum
 .env
